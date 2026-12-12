@@ -10,7 +10,7 @@ using static BUiPrefabBuilder;
 public static class BTitleBuilder
 {
     const string Art = "Assets/B_Result/Art";
-    const string ScenePath = BSceneBuilder.SceneFolder + "/Title.unity";
+    internal const string ScenePath = BSceneBuilder.SceneFolder + "/Title.unity";
     static readonly Color Ink = new Color32(59, 44, 74, 255);
     static readonly Color Cream = new Color32(255, 246, 230, 255);
     static readonly Color Yellow = new Color32(255, 211, 122, 255);

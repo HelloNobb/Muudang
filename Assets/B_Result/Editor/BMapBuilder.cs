@@ -16,9 +16,12 @@ public static class BMapBuilder
     static readonly Color Ground = new Color(0.42f, 0.42f, 0.42f);
     static readonly Color Road = new Color(0.58f, 0.58f, 0.58f);
 
-    [MenuItem("Tools/Jam/B/지도 프리팹 생성")]
+    [MenuItem("Tools/Jam/B/지도 프리팹 생성 (덮어쓰기)")]
     public static void Build()
     {
+        if (!Application.isBatchMode && System.IO.File.Exists(MapPath) && !EditorUtility.DisplayDialog("B 지도 프리팹 생성",
+                "지도 프리팹을 새로 만들어 덮어쓴다. 프리팹에 직접 넣은 배경과 장소 그림은 사라진다.", "덮어쓰기", "취소")) return;
+
         Save(BuildBuilding());
         Save(BuildMap());
         Save(BuildFadeIn());

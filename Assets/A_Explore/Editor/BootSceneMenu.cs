@@ -31,18 +31,19 @@ public static class BootSceneMenu
         Debug.Log("Boot 씬 세팅 완료");
     }
 
-    // Boot, Hub, Explore를 앞에 두고 나머지 등록 씬은 뒤에 유지한다. SampleScene은 뺀다.
+    // B의 시작화면(Title), Boot, Hub, Explore를 앞에 두고 나머지 등록 씬은 뒤에 유지한다. SampleScene은 뺀다.
     static void SetBuildScenes()
     {
         var scenes = new List<EditorBuildSettingsScene>
         {
+            new EditorBuildSettingsScene(BTitleBuilder.ScenePath, true),
             new EditorBuildSettingsScene(BootScenePath, true),
             new EditorBuildSettingsScene(HubScenePath, true),
             new EditorBuildSettingsScene(ExploreScenePath, true),
         };
         foreach (var existing in EditorBuildSettings.scenes)
         {
-            if (existing.path == BootScenePath || existing.path == HubScenePath || existing.path == ExploreScenePath) continue;
+            if (existing.path == BTitleBuilder.ScenePath || existing.path == BootScenePath || existing.path == HubScenePath || existing.path == ExploreScenePath) continue;
             if (existing.path.EndsWith("SampleScene.unity")) continue;
             scenes.Add(existing);
         }
