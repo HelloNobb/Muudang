@@ -41,8 +41,7 @@ public class TitleShootingStar : MonoBehaviour, IPointerClickHandler
         for (float time = 0f; time < seconds; time += Time.deltaTime)
         {
             float t = time / seconds;
-            Vector2 position = start + travel * t;
-            streak.rectTransform.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
+            streak.rectTransform.anchoredPosition = start + travel * t;
             streak.color = new Color(1f, 1f, 1f, Mathf.Sin(t * Mathf.PI));
             yield return null;
         }

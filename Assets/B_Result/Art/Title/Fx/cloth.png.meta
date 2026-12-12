@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 068e6e2c0860e48abb4c9ffaf6c7e812
+guid: e686824b923ba478e96561e32e6abc3c
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 6225130297671995703
-    second: cat_walk_2_0
+      213: -2309319878837616368
+    second: cloth_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: cat_walk_2_0
+      name: cloth_0
       rect:
         serializedVersion: 2
-        x: 6
+        x: 0
         y: 0
-        width: 36
-        height: 28
+        width: 448
+        height: 36
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 731d249060b146650800000000000000
-      internalID: 6225130297671995703
+      spriteID: 011c2253ec5a3ffd0800000000000000
+      internalID: -2309319878837616368
       vertices: []
       indices: 
       edges: []

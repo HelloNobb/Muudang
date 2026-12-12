@@ -29,6 +29,6 @@ public class TitleWisp : MonoBehaviour
         if (TitleScreen.TryGetCursor(area, out Vector2 cursor) && Vector2.Distance(cursor, home) < followDistance)
             target = cursor + sway * 14f; // 마우스에 딱 붙지 않고 곁을 맴돈다.
         position = Vector2.SmoothDamp(position, target, ref velocity, smoothSeconds);
-        rect.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
+        rect.anchoredPosition = position;
     }
 }

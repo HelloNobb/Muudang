@@ -83,18 +83,14 @@ public static class BTitleBuilder
         AddHover(lanternLeft, null, lanternLeft);
         AddHover(lanternRight, null, lanternRight);
         AddGlow("StreetLamp", root, "lamp", 72, 170, 0.05f, 0.4f, 6f, 0.5f);
-        AddLoop(NewPicture("Cloth", root, "Title/Fx/cloth_0", new Vector2(402, -236)), 2.5f, "Fx/cloth", 6);
+        AddLoop("Cloth", root, "cloth", 16, 6f).anchoredPosition = new Vector2(402, -236);
         AddSign(root);
         foreach (Vector2 home in WispHomes) AddWisp(root, home);
 
         BSceneBuilder.NewPanel("Characters", root); // 캐릭터를 여기에 붙이면 배경 앞, 로고와 버튼 뒤에 그려진다.
         AddCat(root);
 
-        RectTransform logo = NewPicture("Logo", root, "Title/title_logo", new Vector2(20, -30)); // 로고를 바꾸려면 같은 이름의 320×150 그림으로 덮어쓴다.
-        var bob = new SerializedObject(logo.gameObject.AddComponent<FloatBob>());
-        bob.FindProperty("amplitude").floatValue = 2f;
-        bob.FindProperty("period").floatValue = 7f;
-        bob.ApplyModifiedPropertiesWithoutUndo();
+        title.logo = NewPicture("Logo", root, "Title/title_logo", new Vector2(20, -30)); // 로고를 바꾸려면 같은 이름의 320×150 그림으로 덮어쓴다.
 
         title.startButton = NewRoundButton("StartButton", root, "새 게임", new Vector2(0, 1), new Vector2(180, -212), Yellow);
         title.quitButton = NewRoundButton("QuitButton", root, "끝내기", new Vector2(0, 1), new Vector2(180, -248), Cream);
@@ -143,14 +139,26 @@ public static class BTitleBuilder
         return paw.gameObject;
     }
 
-    static Sprite[] LoadFrames(string prefix, int count) => Enumerable.Range(0, count)
-        .Select(i => AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/Title/{prefix}_{i}.png")).ToArray();
-
-    static void AddLoop(RectTransform picture, float framesPerSecond, string prefix, int count)
+    // 여러 장이 한 파일에 있는 그림은 RawImage로 한 칸씩 보여 준다. 위치는 부모 왼쪽 위 기준이다.
+    static RawImage NewSheet(string name, Transform parent, string file, int columns, int rows)
     {
-        var loop = picture.gameObject.AddComponent<SpriteLoop>();
-        loop.frames = LoadFrames(prefix, count);
+        RectTransform rect = NewRect(name, parent);
+        var image = rect.gameObject.AddComponent<RawImage>();
+        image.texture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Art}/Title/Fx/{file}.png");
+        image.raycastTarget = false;
+        image.uvRect = new Rect(0, 1f - 1f / rows, 1f / columns, 1f / rows);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
+        rect.sizeDelta = new Vector2(image.texture.width / columns, image.texture.height / rows);
+        return image;
+    }
+
+    static RectTransform AddLoop(string name, Transform parent, string file, int count, float framesPerSecond)
+    {
+        RawImage image = NewSheet(name, parent, file, count, 1);
+        var loop = image.gameObject.AddComponent<SheetLoop>();
+        loop.count = count;
         loop.framesPerSecond = framesPerSecond;
+        return image.rectTransform;
     }
 
     static void AddWisp(Transform parent, Vector2 home)
@@ -160,8 +168,7 @@ public static class BTitleBuilder
         root.anchoredPosition = home;
         root.gameObject.AddComponent<TitleWisp>().home = home;
         TitleGlow glow = AddGlow("Glow", root, "wisp_glow", 0, 0, 0.04f, 0.18f, 3.5f, home.x * 0.01f);
-        RectTransform flame = NewPicture("Flame", root, "Title/Fx/wisp_0", Vector2.zero);
-        AddLoop(flame, 3f, "Fx/wisp", 2);
+        RectTransform flame = AddLoop("Flame", root, "wisp", 8, 8f);
         foreach (var rect in new[] { (RectTransform)glow.transform, flame })
         {
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
@@ -177,16 +184,12 @@ public static class BTitleBuilder
         root.pivot = new Vector2(0.5f, 0);
         root.anchoredPosition = new Vector2(150, 26);
         var cat = root.gameObject.AddComponent<TitleCat>();
-        cat.walk = LoadFrames("Cat/cat_walk", 4);
-        cat.sit = LoadFrames("Cat/cat_sit", 4);
-        cat.groom = LoadFrames("Cat/cat_groom", 4);
-        cat.stretch = LoadFrames("Cat/cat_stretch", 4);
-
         RectTransform shadow = NewPicture("Shadow", root, "Title/Fx/cat_shadow", Vector2.zero);
         shadow.GetComponent<Image>().color = new Color(1, 1, 1, 0.4f);
-        RectTransform body = NewPicture("Body", root, "Title/Cat/cat_walk_0", Vector2.zero);
-        cat.body = body.GetComponent<Image>();
+        cat.body = NewSheet("Body", root, "cat_sheet", 16, 16);
         cat.body.raycastTarget = true;
+        cat.eyelids = NewSheet("Eyelids", cat.body.transform, "cat_sheet", 16, 16); // 몸과 함께 뒤집힌다.
+        RectTransform body = cat.body.rectTransform;
         RectTransform heart = NewPicture("Heart", root, "Title/Fx/heart", Vector2.zero);
         cat.heart = heart.GetComponent<Image>();
         foreach (RectTransform rect in new[] { shadow, body, heart })
@@ -195,6 +198,7 @@ public static class BTitleBuilder
             rect.anchoredPosition = Vector2.zero;
         }
         shadow.anchoredPosition = new Vector2(0, -1);
+        body.anchoredPosition = new Vector2(0, -2); // 칸 아래쪽 두 줄은 윤곽선과 여백이다.
     }
 
     // 점집 간판 글씨. 시작화면과 엔딩의 배경 그림에는 빈 간판만 있다.

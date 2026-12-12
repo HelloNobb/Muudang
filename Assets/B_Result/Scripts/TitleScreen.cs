@@ -11,11 +11,22 @@ public class TitleScreen : MonoBehaviour
     public Button quitButton;
     public ScreenFader fader;
     public float fadeSeconds = 0.5f;
+    public RectTransform logo;
+    public float logoBob = 2f; // 로고가 천천히 오르내리는 폭(픽셀)
+    public float logoPeriod = 7f;
+
+    Vector2 logoHome;
 
     void Start()
     {
+        logoHome = logo.anchoredPosition;
         startButton.onClick.AddListener(() => fader.StartCoroutine(PlayIntro())); // 이 화면이 꺼져도 끊기지 않게 덮개에서 돌린다.
         quitButton.onClick.AddListener(() => Application.Quit());
+    }
+
+    void Update()
+    {
+        logo.anchoredPosition = logoHome + Vector2.up * (logoBob * Mathf.Sin(Time.time * 2f * Mathf.PI / logoPeriod));
     }
 
     IEnumerator PlayIntro()
