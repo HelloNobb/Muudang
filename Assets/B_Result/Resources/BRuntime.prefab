@@ -182,9 +182,9 @@ MonoBehaviour:
   - scene: Title
     clip: {fileID: 8300000, guid: 7b913ac9e1c8e45bdb7f2145d904f35e, type: 3}
   - scene: Boot
-    clip: {fileID: 8300000, guid: 7b913ac9e1c8e45bdb7f2145d904f35e, type: 3}
+    clip: {fileID: 8300000, guid: 69b6c854b6854447fb5e6dfa7400a796, type: 3}
   - scene: Hub
-    clip: {fileID: 8300000, guid: 7b913ac9e1c8e45bdb7f2145d904f35e, type: 3}
+    clip: {fileID: 8300000, guid: 69b6c854b6854447fb5e6dfa7400a796, type: 3}
   - scene: Request
     clip: {fileID: 8300000, guid: 7b913ac9e1c8e45bdb7f2145d904f35e, type: 3}
   - scene: Explore
@@ -193,12 +193,13 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 7b913ac9e1c8e45bdb7f2145d904f35e, type: 3}
   - scene: Ending
     clip: {fileID: 8300000, guid: 7b913ac9e1c8e45bdb7f2145d904f35e, type: 3}
+  introMusic: {fileID: 8300000, guid: 0074a27efbdee4855a8e683b2c755076, type: 3}
+  mapMusic: {fileID: 8300000, guid: b1c1a55c8b41b484bb3e78503792337f, type: 3}
   verdictMusic: {fileID: 8300000, guid: 047c6b6a1a3ba4bf18160f668e06f379, type: 3}
   endingGoodMusic: {fileID: 8300000, guid: 0192eca49e3b94a2b94547276d7a11f3, type: 3}
   endingBadMusic: {fileID: 8300000, guid: 13b4cc6fbd2eb4b5b8a606bfe4b16760, type: 3}
   spiritMusic: {fileID: 8300000, guid: e942436262cba4689b91e5ebac613d36, type: 3}
   spiritMusicThin: {fileID: 8300000, guid: fda1233fb3301437ca1c4c97bd943ed4, type: 3}
-  emptyPitch: 0.92
   musicVolume: 0.45
   sfxVolume: 0.8
   musicFadeSeconds: 0.8

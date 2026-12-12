@@ -22,7 +22,7 @@ public static class BRuntimeBuilder
     // 씬별 배경음악. TODO(기획)
     static readonly (string scene, string clip)[] Music =
     {
-        ("Title", "bgm_night"), ("Boot", "bgm_night"), ("Hub", "bgm_night"), ("Request", "bgm_night"),
+        ("Title", "bgm_night"), ("Boot", "bgm_hub"), ("Hub", "bgm_hub"), ("Request", "bgm_night"),
         ("Explore", "bgm_search"), ("Result", "bgm_night"), ("Ending", "bgm_night"),
     };
 
@@ -53,6 +53,8 @@ public static class BRuntimeBuilder
         }
         foreach ((string scene, string clip) in Music)
             audio.music.Add(new GameAudio.SceneMusic { scene = scene, clip = Clip(clip) });
+        audio.introMusic = Clip("bgm_intro");
+        audio.mapMusic = Clip("bgm_map");
         audio.verdictMusic = Clip("bgm_verdict");
         audio.endingGoodMusic = Clip("bgm_ending_good");
         audio.endingBadMusic = Clip("bgm_ending_bad");
