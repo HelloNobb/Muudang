@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1064ec07c074b8f8dacdd9c30295754, type: 3}
+  m_Name: Prop_desk_drawer
+  m_EditorClassIdentifier: Assembly-CSharp::PropData
+  id: desk_drawer
+  displayName: "\uCC45\uC0C1 \uC11C\uB78D"
+  spiritCost: 40
+  card: {fileID: 11400000, guid: 0a869d6176a914a7b9d34de25f2841b0, type: 2}
+  position: {x: 0.5, y: 0.5}
+  unlockAfter: {fileID: 0}

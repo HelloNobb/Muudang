@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e7d39930daa4e18a5368197378387a9, type: 3}
+  m_Name: Card_laundry_basket
+  m_EditorClassIdentifier: Assembly-CSharp::SceneCardData
+  id: laundry_basket
+  title: "\uC138\uD0C1\uBC14\uAD6C\uB2C8"
+  description: "\uB0A8\uD3B8 \uC154\uCE20 \uC18C\uB9E4 \uCEE4\uD53C \uC5BC\uB8E9, 2\uC8FC \uC804 \uB0A0\uC9DC \uC601\uC218\uC99D"
+  image: {fileID: 0}
+  type: 0
