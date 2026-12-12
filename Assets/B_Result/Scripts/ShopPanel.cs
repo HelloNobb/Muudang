@@ -82,6 +82,6 @@ public class ShopPanel : MonoBehaviour
             return;
         }
         state.CurrentEpisode = state.Episodes[state.EpisodeIndex];
-        GameFlow.GoTo(Phase.Request);
+        GameFlow.GoTo(Phase.Hub);
     }
 }
