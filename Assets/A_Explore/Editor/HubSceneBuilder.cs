@@ -25,7 +25,7 @@ public static class HubSceneBuilder
     internal static void BuildNow()
     {
         Image customer = ArtImage("Customer", null, "customer_1.png", Vector2.zero, new Vector2(32, 48));
-        Bob(customer, 1f, 2f);
+        Breathe(customer, 1.2f);
         var customerPrefab = SavePrefab(customer.gameObject);
 
         Transform canvas = NewScene();
@@ -33,7 +33,7 @@ public static class HubSceneBuilder
 
         RectTransform room = ArtImage("Room", canvas, "room.png", Vector2.zero, new Vector2(640, 360)).rectTransform;
         Bob(ArtImage("Ghost", room, "ghost.png", new Vector2(0, 110), new Vector2(40, 48)), 3f, 2f);
-        Bob(ArtImage("Shaman", room, "shaman.png", new Vector2(0, 50), new Vector2(48, 48)), 1f, 2.6f);
+        Breathe(ArtImage("Shaman", room, "shaman.png", new Vector2(0, 50), new Vector2(48, 48)), 1.2f);
         ArtImage("SmallTable", room, "small_table.png", new Vector2(0, 18), new Vector2(40, 16));
         ArtImage("Bubble", room, "bubble.png", new Vector2(36, 72), new Vector2(28, 18));
         RectTransform cushion = ArtImage("Cushion", room, "cushion.png", new Vector2(0, -50), new Vector2(32, 16)).rectTransform;
@@ -44,7 +44,7 @@ public static class HubSceneBuilder
         Place(queueText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(195, -120), new Vector2(315, -100));
 
         RectTransform requestView = ArtImage("RequestView", canvas, "request_room.png", Vector2.zero, new Vector2(640, 360)).rectTransform;
-        Bob(ArtImage("Client", requestView, "portrait_client.png", new Vector2(0, 0), new Vector2(128, 160)), 2f, 3.2f); // 아래 끝이 탁자 뒤에 숨도록 둔다
+        Breathe(ArtImage("Client", requestView, "portrait_client.png", new Vector2(0, 0), new Vector2(128, 160)), 1.4f); // 아래 끝이 탁자 뒤에 숨도록 둔다
         ArtImage("Table", requestView, "request_table.png", new Vector2(0, -120), new Vector2(640, 120));
         RectTransform note = ArtImage("Note", requestView, "note.png", new Vector2(220, 110), new Vector2(120, 64)).rectTransform;
         TMP_Text noteText = NewText("Text", note, 12, TextAlignmentOptions.Center);
@@ -115,13 +115,17 @@ public static class HubSceneBuilder
     }
 
     // 그림에 위아래 움직임을 붙인다. amplitude는 기준 픽셀, period는 한 번 오르내리는 초.
-    static void Bob(Image image, float amplitude, float period)
+    static void Bob(Image image, float amplitude, float period, bool stepped = false)
     {
         var serialized = new SerializedObject(image.gameObject.AddComponent<FloatBob>());
         serialized.FindProperty("amplitude").floatValue = amplitude;
         serialized.FindProperty("period").floatValue = period;
+        serialized.FindProperty("stepped").boolValue = stepped;
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
+
+    // 사람 숨쉬기: 1픽셀 아래로 내려갔다 오는 두 프레임. period는 두 프레임을 한 번 도는 초.
+    static void Breathe(Image image, float period) => Bob(image, 1f, period, true);
 
     // 화자 이름과 얼굴 그림을 대사창 speakers 목록에 넣는다.
     static void SetSpeakers(TypingDialogue dialogue, params (string name, string file)[] speakers)

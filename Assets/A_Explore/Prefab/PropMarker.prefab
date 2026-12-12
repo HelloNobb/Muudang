@@ -143,6 +143,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FloatBob
   amplitude: 3
   period: 2
+  stepped: 0
 --- !u!1 &8326355347122801677
 GameObject:
   m_ObjectHideFlags: 0

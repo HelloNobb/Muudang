@@ -90,4 +90,5 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloatBob
   amplitude: 1
-  period: 2
+  period: 1.2
+  stepped: 1
