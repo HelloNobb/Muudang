@@ -66,8 +66,19 @@ public static class BTitleBuilder
         RectTransform root = BSceneBuilder.NewPanel("Title", canvas);
         var title = root.gameObject.AddComponent<TitleScreen>();
         NewPicture("Background", root, "Title/title_bg", Vector2.zero);
-        NewPicture("Ghost", root, "Title/title_ghost", new Vector2(405, -8)).gameObject.AddComponent<Bobbing>();
-        NewPicture("Logo", root, "Title/title_logo", new Vector2(20, -30));
+        // 점집 간판 글씨. 배경 그림에는 빈 간판만 있다.
+        TMP_Text sign = NewText("SignText", root, 12, TextAlignmentOptions.Center);
+        sign.text = "무우당";
+        sign.color = new Color32(248, 230, 174, 255);
+        Place(sign.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(436, -225), new Vector2(490, -209));
+        BSceneBuilder.NewPanel("Characters", root); // 캐릭터를 여기에 붙이면 배경 앞, 로고와 버튼 뒤에 그려진다.
+
+        // 로고 자리(320×150). 비워 둔다. 글자로 쓰려면 LogoText에 적고, 그림으로 쓰려면 Logo의 Image에 스프라이트를 넣고 켠다.
+        RectTransform logo = NewBox("Logo", root, Color.white);
+        Place(logo, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -180), new Vector2(340, -30));
+        logo.GetComponent<Image>().enabled = false;
+        NewText("LogoText", logo, 72, TextAlignmentOptions.Center);
+
         title.startButton = NewRoundButton("StartButton", root, "새 게임", new Vector2(0, 1), new Vector2(180, -212), Yellow);
         title.quitButton = NewRoundButton("QuitButton", root, "끝내기", new Vector2(0, 1), new Vector2(180, -248), Cream);
         return title;
