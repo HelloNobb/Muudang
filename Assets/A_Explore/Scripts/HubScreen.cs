@@ -14,9 +14,11 @@ public class HubScreen : MonoBehaviour
     [SerializeField] RectTransform room;
     [SerializeField] Image customerPrefab;
     [SerializeField] Sprite[] customerSprites;           // 비어 있으면 프리팹 모양 그대로
+    [SerializeField] Sprite[] queueAnimationFrames;      // 대기 손님 Idle 애니메이션 프레임(Queue 폴더)
+    [SerializeField] Sprite shadowSprite;                // 손님 발밑 그림자
     [SerializeField] Vector2 queueFront = new Vector2(0, -154); // 맨 앞 손님 위치(화면 중심 기준 픽셀, 닫힌 문 앞)
     [SerializeField] Vector2 queueSpacing = new Vector2(30, 0);
-    [SerializeField] int minCustomers = 1;               // TODO(기획)
+    [SerializeField] int minCustomers = 3;               // 의뢰인 + 아저씨 + 아줌마 기본 대기줄
     [SerializeField] int reputationPerCustomer = 10;     // TODO(기획): 평판 몇마다 한 명 더
     [SerializeField] int maxCustomers = 6;               // TODO(기획)
     [SerializeField] TMP_Text queueText;
@@ -29,11 +31,20 @@ public class HubScreen : MonoBehaviour
     [SerializeField] Sprite[] clientWalkBackFrames;           // 방석까지 걸어갈 때 뒷모습. 0번은 멈춰 선 모습
     [SerializeField] float walkFramesPerSecond = 8f;
 
-    [Header("문 열림 연출")]
+    [Header("문 열림 · 노크 연출")]
+    [SerializeField] RectTransform doorMask;
     [SerializeField] RectTransform doorLeft;
     [SerializeField] RectTransform doorRight;
     [SerializeField] Image doorLight;
+    [SerializeField] GameObject knockBubble;
+    [SerializeField] TMP_Text knockText;
+    [SerializeField] GameObject shamanBubble;
+    [SerializeField] TMP_Text shamanText;
+    [SerializeField] AudioClip knockClip;
+    [SerializeField] string shamanGreetLine = "들어오세요~";
     [SerializeField] Sprite lanternGlowSprite;
+    [SerializeField] float knockIntervalSeconds = 0.22f;
+    [SerializeField] float greetCharSeconds = 0.055f;
     [SerializeField] float doorOpenSeconds = 0.42f;
     [SerializeField] float doorSlidePixels = 30f;
     [SerializeField] float afterDoorOpenSeconds = 0.08f;
@@ -59,12 +70,17 @@ public class HubScreen : MonoBehaviour
     [SerializeField] float finalFadeSeconds = 1.5f;
 
     Image frontCustomer;
+    WaitingCustomer frontActor;
+    AudioSource sfxSource;
     readonly System.Collections.Generic.List<RectTransform> waitingCustomers = new();
+    readonly System.Collections.Generic.List<WaitingCustomer> waitingActors = new();
 
     // Boot를 거치지 않고 실행했으면 GameState를 만든다.
     void Awake()
     {
         GameStateLoader.EnsureLoaded(gameStatePrefab);
+        sfxSource = gameObject.AddComponent<AudioSource>();
+        sfxSource.playOnAwake = false;
     }
 
     // 평판으로 손님 수를 정해 줄을 세우고 의뢰받기 버튼을 연결한다.
@@ -74,14 +90,23 @@ public class HubScreen : MonoBehaviour
         for (int i = count - 1; i >= 0; i--) // 뒤 손님부터 만들어 앞 손님이 위에 그려지게 한다
         {
             var customer = Instantiate(customerPrefab, room);
-            if (i > 0 && customerSprites.Length > 0)
-            {
-                customer.sprite = customerSprites[Random.Range(0, customerSprites.Length)];
-                customer.SetNativeSize();
-            }
             customer.rectTransform.anchoredPosition = queueFront + queueSpacing * i;
-            if (i == 0) frontCustomer = customer;
-            else waitingCustomers.Add(customer.rectTransform);
+
+            var persona = i == 0 ? WaitingCustomer.Persona.Client
+                : (i % 2 == 1 ? WaitingCustomer.Persona.Uncle : WaitingCustomer.Persona.Ajumma);
+            var actor = customer.gameObject.AddComponent<WaitingCustomer>();
+            actor.Setup(persona, queueAnimationFrames, shadowSprite, i);
+
+            if (i == 0)
+            {
+                frontCustomer = customer;
+                frontActor = actor;
+            }
+            else
+            {
+                waitingCustomers.Add(customer.rectTransform);
+                waitingActors.Add(actor);
+            }
         }
 
         queueText.text = $"대기 손님 {count}명";
@@ -92,6 +117,8 @@ public class HubScreen : MonoBehaviour
             var ambience = ExploreAmbience.Attach(room, 0, lanternGlowSprite);
             ambience.SetMood(ExploreAmbience.Mood.Hub);
         }
+        if (knockBubble != null) knockBubble.SetActive(false);
+        if (shamanBubble != null) shamanBubble.SetActive(false);
         requestView.SetActive(false);
         dialogue.gameObject.SetActive(false);
         note.gameObject.SetActive(false);
@@ -109,7 +136,12 @@ public class HubScreen : MonoBehaviour
                 : queueText.gameObject;
             badge.SetActive(false);
         }
+        frontActor?.StopIdle();
+        yield return PlayKnock();
+        yield return PlayShamanGreet();
+        foreach (var actor in waitingActors) actor?.ReactToDoorOpen();
         yield return OpenDoor();
+        if (shamanBubble != null) shamanBubble.SetActive(false);
         if (afterDoorOpenSeconds > 0f) yield return new WaitForSeconds(afterDoorOpenSeconds);
         if (waitingCustomers.Count > 0) StartCoroutine(AdvanceQueue());
         yield return WalkToCushion();
@@ -135,6 +167,62 @@ public class HubScreen : MonoBehaviour
         yield return fader.Fade(1f, finalFadeSeconds);
         GameState.Instance.StartEpisode(episode);
         GameFlow.GoTo(Phase.Explore);
+    }
+
+    // 문 앞에서 "똑, 똑, 똑" 노크 효과음과 말풍선, 문 미세 울림을 재생한다.
+    IEnumerator PlayKnock()
+    {
+        Vector2 doorHome = doorMask != null ? doorMask.anchoredPosition : Vector2.zero;
+        if (knockBubble != null)
+        {
+            knockBubble.transform.SetAsLastSibling();
+            knockBubble.SetActive(true);
+        }
+        string[] steps = { "똑", "똑똑", "똑똑똑" };
+        for (int i = 0; i < steps.Length; i++)
+        {
+            if (knockClip != null && sfxSource != null)
+            {
+                sfxSource.pitch = 0.96f + i * 0.04f;
+                sfxSource.PlayOneShot(knockClip, 0.85f);
+            }
+            else GameAudio.Play("pop2");
+
+            if (knockText != null)
+            {
+                knockText.text = steps[i];
+                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)knockBubble.transform);
+            }
+            if (doorMask != null)
+            {
+                doorMask.anchoredPosition = doorHome + Vector2.up;
+                yield return new WaitForSeconds(0.05f);
+                doorMask.anchoredPosition = doorHome;
+                yield return new WaitForSeconds(Mathf.Max(0.02f, knockIntervalSeconds - 0.05f));
+            }
+            else yield return new WaitForSeconds(knockIntervalSeconds);
+        }
+        yield return new WaitForSeconds(0.28f);
+        if (knockBubble != null) knockBubble.SetActive(false);
+    }
+
+    // 무당 옆에 말풍선을 띄우고 "들어오세요~"를 한 글자씩 타이핑한다.
+    IEnumerator PlayShamanGreet()
+    {
+        if (shamanBubble == null || shamanText == null) yield break;
+        shamanBubble.transform.SetAsLastSibling();
+        shamanText.text = "";
+        shamanBubble.SetActive(true);
+
+        string line = string.IsNullOrEmpty(shamanGreetLine) ? "들어오세요~" : shamanGreetLine;
+        for (int i = 1; i <= line.Length; i++)
+        {
+            shamanText.text = line.Substring(0, i);
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)shamanBubble.transform);
+            if (!char.IsWhiteSpace(line[i - 1])) GameAudio.Play("blip");
+            yield return new WaitForSeconds(greetCharSeconds);
+        }
+        yield return new WaitForSeconds(0.32f);
     }
 
     // 닫힌 한지 미닫이문이 좌우로 부드럽게 열리며 실내의 따뜻한 불빛이 돌계단으로 번진다.

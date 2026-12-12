@@ -35,7 +35,6 @@ public static class HubSceneBuilder
         Bob(ArtImage("Ghost", room, "ghost.png", new Vector2(0, 72), new Vector2(40, 48)), 3f, 2f);
         Breathe(ArtImage("Shaman", room, "shaman.png", new Vector2(0, 24), new Vector2(48, 48)), 1.2f);
         ArtImage("SmallTable", room, "small_table.png", new Vector2(0, -4), new Vector2(40, 16));
-        ArtImage("Bubble", room, "bubble.png", new Vector2(36, 46), new Vector2(28, 18));
         RectTransform cushion = ArtImage("Cushion", room, "cushion.png", new Vector2(0, -34), new Vector2(32, 16)).rectTransform;
 
         // 닫힌 미닫이문(의뢰받기 시 좌우로 부드럽게 열리며 따뜻한 실내 빛이 돌계단으로 새어 나온다).
@@ -52,6 +51,10 @@ public static class HubSceneBuilder
         doorLight.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/B_Result/Art/UI/fx_lantern_glow.png");
         doorLightRect.sizeDelta = new Vector2(104, 48);
         doorLightRect.anchoredPosition = new Vector2(0f, -142f);
+
+        // 손님 노크("똑똑똑")와 무당 인사("들어오세요~") 말풍선. 평상시엔 숨겨 두고 의뢰받기 시 띄운다.
+        var (knockBubble, knockText) = BuildSpeechBubble("KnockBubble", room, new Vector2(34f, -112f));
+        var (shamanBubble, shamanText) = BuildSpeechBubble("ShamanBubble", room, new Vector2(28f, 44f));
 
         // 오른쪽 아래 구석(손님 6명 대기줄 x<=166 오른쪽 바깥)에 대기 인원 배지와 의뢰받기 버튼을 묶어 둔다.
         Button requestButton = NewButton("RequestButton", canvas, "의뢰받기", new Vector2(1, 0), new Vector2(-72, 24));
@@ -92,9 +95,16 @@ public static class HubSceneBuilder
             ("queueText", queueText),
             ("requestButton", requestButton),
             ("cushion", cushion),
+            ("doorMask", doorMask),
             ("doorLeft", doorLeft),
             ("doorRight", doorRight),
             ("doorLight", doorLight),
+            ("knockBubble", knockBubble),
+            ("knockText", knockText),
+            ("shamanBubble", shamanBubble),
+            ("shamanText", shamanText),
+            ("knockClip", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/A_Explore/Audio/knock.wav")),
+            ("shadowSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/B_Result/Art/UI/fx_shadow.png")),
             ("lanternGlowSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/B_Result/Art/UI/fx_lantern_glow.png")),
             ("requestView", requestView.gameObject),
             ("dialogue", dialogue),
@@ -102,9 +112,31 @@ public static class HubSceneBuilder
             ("noteText", noteText),
             ("ghost", ghost));
         WireSprites(screen, "clientWalkBackFrames", MiniArtFolder, "client_walk_back_");
+        WireSprites(screen, "queueAnimationFrames", ArtFolder + "/Queue", "");
 
         EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), ScenePath);
         Debug.Log("Hub 씬 생성 완료");
+    }
+
+    // 글자 길이에 맞춰 자동으로 늘어나는 픽셀 말풍선(노크·무당 인사 연출용).
+    static (GameObject root, TMP_Text label) BuildSpeechBubble(string name, Transform parent, Vector2 position)
+    {
+        RectTransform box = NewBox(name, parent, Color.white);
+        Skin(box, "plate_tag");
+        box.anchorMin = box.anchorMax = new Vector2(0.5f, 0.5f);
+        box.pivot = new Vector2(0f, 0.5f);
+        box.anchoredPosition = position;
+
+        var layout = box.gameObject.AddComponent<HorizontalLayoutGroup>();
+        layout.padding = new RectOffset(8, 8, 4, 4);
+        layout.childControlWidth = layout.childControlHeight = true;
+        var fitter = box.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        TMP_Text label = NewText("Text", box, 12, TextAlignmentOptions.Left);
+        label.color = new Color32(59, 44, 74, 255);
+        box.gameObject.SetActive(false);
+        return (box.gameObject, label);
     }
 
     // 화면 전체를 클릭 영역으로 덮고, 아래쪽에 말하는 사람 얼굴·이름표·대사를 담은 대사창을 둔다.

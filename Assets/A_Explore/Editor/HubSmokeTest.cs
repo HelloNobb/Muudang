@@ -27,14 +27,14 @@ public static class HubSmokeTest
         Expect(state != null && state.CurrentEpisode != null, "단독 실행 시 GameState 생성·에피소드 시작");
         if (state == null) yield break;
 
-        Expect(FindCustomers().Length == 1, $"평판 {state.Reputation} → 줄 선 손님 {FindCustomers().Length}명 (최소 1명)");
+        Expect(FindCustomers().Length == 3, $"평판 {state.Reputation} → 줄 선 손님 {FindCustomers().Length}명 (최소 3명)");
 
         state.Reputation = 30; // 평판을 올리고 씬을 다시 연다
         SceneManager.LoadScene("Hub");
         float reloadDeadline = Time.realtimeSinceStartup + WalkTimeoutSeconds;
-        while (FindCustomers().Length < 2 && Time.realtimeSinceStartup < reloadDeadline) yield return null;
+        while (FindCustomers().Length < 4 && Time.realtimeSinceStartup < reloadDeadline) yield return null;
         var customers = FindCustomers();
-        Expect(customers.Length == 4, $"평판 30 → 줄 선 손님 {customers.Length}명 (1 + 30/10)");
+        Expect(customers.Length == 6, $"평판 30 → 줄 선 손님 {customers.Length}명 (3 + 30/10)");
 
         var front = customers.OrderBy(customer => customer.rectTransform.anchoredPosition.x).First().rectTransform; // 맨 앞 = 문 앞(가장 왼쪽)
         Vector2 start = front.anchoredPosition;

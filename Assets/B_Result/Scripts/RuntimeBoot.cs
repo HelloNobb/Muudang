@@ -9,6 +9,8 @@ public static class RuntimeBoot
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void Create()
     {
+        Application.targetFrameRate = 60; // 화면 주사율과 상관없이 초당 60장으로 맞춘다.
+        QualitySettings.vSyncCount = 0;
         if (instance != null) return; // Domain Reload를 꺼 두어 static이 남는다. 파괴된 오브젝트는 null과 같다.
         var prefab = Resources.Load<GameObject>("BRuntime");
         if (prefab == null) return;
