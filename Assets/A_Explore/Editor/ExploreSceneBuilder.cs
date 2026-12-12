@@ -60,6 +60,8 @@ public static class ExploreSceneBuilder
             ("submitButton", submitButton),
             ("journal", journal),
             ("locationView", locationView),
+            ("lanternGlowSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/B_Result/Art/UI/fx_lantern_glow.png")),
+            ("godRaySprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/B_Result/Art/UI/fx_godray.png")),
             ("timerText", timerText),
             ("timeWarning", warning.gameObject));
         NewFader(canvas);
@@ -68,16 +70,28 @@ public static class ExploreSceneBuilder
         Debug.Log("Explore 씬 생성 완료");
     }
 
-    // 배경과 조사 지점은 같은 640×360 좌표계를 쓴다.
+    // 배경과 조사 지점은 같은 640×360 좌표계를 쓴다. World 컨테이너가 2.5D 패럴랙스와 미세 흔들림을 담당한다.
     static LocationView BuildLocationView(Transform canvas, GameObject markerPrefab)
     {
-        RectTransform root = NewBox("LocationView", canvas, Color.white);
+        RectTransform root = NewBox("LocationView", canvas, Color.clear);
         Place(root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         var view = root.gameObject.AddComponent<LocationView>();
         view.rooms = ExploreRooms.Build();
-        RectTransform propArea = NewRect("PropArea", root);
+
+        RectTransform world = NewRect("World", root);
+        Place(world, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        world.localScale = Vector3.one * 1.045f;
+
+        RectTransform roomBgRect = NewBox("RoomBg", world, Color.white);
+        Place(roomBgRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        Image roomBg = roomBgRect.GetComponent<Image>();
+
+        RectTransform propArea = NewRect("PropArea", world);
         Place(propArea, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        var ghost = NewRect("Ghost", root);
+
+        var exit = Plate("Exit", world, new Vector2(0, -142), new Vector2(88, 18), 0.72f);
+
+        var ghost = NewRect("Ghost", world);
         ghost.sizeDelta = new Vector2(40, 48);
         var body = NewBox("Body", ghost, Color.white).GetComponent<Image>();
         body.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/A_Explore/Art/Hub/ghost.png");
@@ -86,11 +100,9 @@ public static class ExploreSceneBuilder
 
         var title = Plate("Title", root, new Vector2(-262, 144), new Vector2(102, 19), 0.82f);
         var progress = Plate("Progress", root, new Vector2(242, 144), new Vector2(140, 19), 0.82f);
-        var tooltip = Plate("Tooltip", root, new Vector2(0, -168), new Vector2(288, 18), 0.78f);
-        var exit = Plate("Exit", root, new Vector2(0, -142), new Vector2(88, 18), 0.72f);
-        ghost.SetAsLastSibling();
+        var tooltip = Plate("Tooltip", root, new Vector2(0, -168), new Vector2(304, 18), 0.78f);
 
-        // 카드 확인 중에는 이동을 멈추고 E만 받는다.
+        // 카드 확인 중에는 이동을 멈추고 클릭·키보드 입력을 받는다.
         RectTransform popup = NewBox("CardPopup", root, new Color(0, 0, 0, 0.8f));
         Place(popup, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         RectTransform box = NewBox("Box", popup, Color.white);
@@ -108,12 +120,15 @@ public static class ExploreSceneBuilder
         Place(cardTitle.rectTransform, new Vector2(0, 1), Vector2.one, new Vector2(14, -160), new Vector2(-14, -140));
         TMP_Text cardDescription = NewText("Description", box, 12, TextAlignmentOptions.TopLeft);
         cardDescription.color = Cream;
-        Place(cardDescription.rectTransform, Vector2.zero, Vector2.one, new Vector2(14, 38), new Vector2(-14, -164));
+        Place(cardDescription.rectTransform, Vector2.zero, Vector2.one, new Vector2(14, 42), new Vector2(-14, -164));
         var action = Plate("Action", box, new Vector2(0, -101), new Vector2(336, 26));
         popup.gameObject.SetActive(false);
 
+        const string UiArt = "Assets/B_Result/Art/UI";
         Wire(view,
             ("background", root.GetComponent<Image>()),
+            ("world", world),
+            ("roomBackground", roomBg),
             ("titleText", title),
             ("propArea", propArea),
             ("markerPrefab", markerPrefab.GetComponent<PropMarker>()),
@@ -126,7 +141,14 @@ public static class ExploreSceneBuilder
             ("cardPopup", popup.gameObject),
             ("cardImage", image),
             ("cardTitle", cardTitle),
-            ("cardDescription", cardDescription));
+            ("cardDescription", cardDescription),
+            ("lanternGlowSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/fx_lantern_glow.png")),
+            ("godRaySprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/fx_godray.png")),
+            ("clickRingSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/fx_click_ring.png")),
+            ("windowFrameSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/window_frame.png")),
+            ("choiceNormalSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/btn_dark_normal.png")),
+            ("choiceSelectedSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/btn_primary_normal.png")),
+            ("plateDarkSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/plate_dark.png")));
         return view;
     }
 
@@ -156,18 +178,23 @@ public static class ExploreSceneBuilder
         return root.gameObject;
     }
 
-    // 카메라, 640×360 기준 픽셀 캔버스, 새 Input System용 EventSystem이 있는 빈 씬을 연다.
+    // 카메라(URP 포스트프로세싱 포함), 640×360 기준 픽셀 캔버스, 새 Input System용 EventSystem이 있는 빈 씬을 연다.
     internal static Transform NewScene()
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
         var camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>();
         camera.orthographic = true;
+        camera.orthographicSize = 5f;
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = Background;
+        camera.gameObject.AddComponent<AtmosphereVolume>();
 
         var go = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-        go.GetComponent<Canvas>().pixelPerfect = true;
+        var canvas = go.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceCamera;
+        canvas.worldCamera = camera;
+        canvas.planeDistance = 10f;
+        canvas.pixelPerfect = true;
         var scaler = go.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(640, 360);

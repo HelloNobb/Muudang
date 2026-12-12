@@ -62,20 +62,19 @@ public static class ExploreSmokeTest
                 buildings.First(b => b.Location.id == route[0]).button.onClick.Invoke();
                 yield return null;
                 var view = Object.FindAnyObjectByType<LocationView>();
-                var ghost = (RectTransform)view.transform.Find("Ghost");
+                var ghost = view.GhostRect;
                 var popup = view.transform.Find("CardPopup").gameObject;
                 var description = popup.transform.Find("Box/Description").GetComponent<TMP_Text>();
-                var exitText = view.transform.Find("Exit/Text").GetComponent<TMP_Text>();
+                var exitText = view.ExitRect.Find("Text").GetComponent<TMP_Text>();
                 Expect(view.GetComponent<Image>().sprite.name == route[0] &&
-                    exitText.text == "지도로 [E]" &&
-                    view.GetComponentInChildren<Button>(true) == null, $"{route[0]} 배경과 키보드 조작");
+                    exitText.text == "지도로 [E]", $"{route[0]} 배경과 탐색 준비");
 
                 foreach (var target in route.Skip(1))
                 {
                     bool blocked = target.StartsWith("!");
                     string id = target.TrimStart('!');
                     var marker = id == "exit" ? null : Object.FindObjectsByType<PropMarker>().Single(m => m.Clue.id == id);
-                    var goal = marker == null ? ((RectTransform)view.transform.Find("Exit")).anchoredPosition : marker.Position;
+                    var goal = marker == null ? view.ExitRect.anchoredPosition : marker.Position;
                     for (int step = 0; step < 55 && Vector2.Distance(ghost.anchoredPosition, goal) > 17; step++)
                     {
                         var delta = goal - ghost.anchoredPosition;

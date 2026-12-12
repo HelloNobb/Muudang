@@ -17,6 +17,10 @@ public class ExploreScreen : MonoBehaviour
     [Header("장소 화면")]
     [SerializeField] LocationView locationView;
 
+    [Header("연출 에셋")]
+    [SerializeField] Sprite lanternGlowSprite;
+    [SerializeField] Sprite godRaySprite;
+
     [Header("타이머")]
     [SerializeField] TMP_Text timerText;
     [SerializeField] GameObject timeWarning;
@@ -54,7 +58,7 @@ public class ExploreScreen : MonoBehaviour
         BuildSpiritBanner();
         if (mapPanel != null)
         {
-            mapAmbience = ExploreAmbience.Attach(mapPanel.transform, 0);
+            mapAmbience = ExploreAmbience.Attach(mapPanel.transform, 0, lanternGlowSprite, godRaySprite);
             mapAmbience.SetMood(ExploreAmbience.Mood.Town);
         }
         GameState.Instance.OnSpiritDepleted += OnSpiritDepleted;
@@ -172,7 +176,7 @@ public class ExploreScreen : MonoBehaviour
             ? "<color=#FFD37A>영적능력이 모두 소진됐다.</color> 모은 장면으로 점괘를 내려 보자!"
             : state.CurrentEpisode.id == "ep1" ? locationView.Lead() : "조사할 장소를 선택하세요.";
         int count = state.CollectedCards.Count;
-        string tip = count == 0 ? "    A/D로 기억 보기 선택 후 E로 수집" : "";
+        string tip = count == 0 ? "    건물 클릭 → 물건 클릭으로 조사·기억 보기" : "";
         journal.text = $"<color=#FFE2A1>조사 수첩    장면 {count}장{tip}</color>\n{lead}";
         RefreshSpiritBanner();
     }
@@ -183,7 +187,7 @@ public class ExploreScreen : MonoBehaviour
         {
             confirmEmpty = true;
             submitLabel.text = "장면 없이 가기";
-            journal.text = "<color=#FFE2A1>모은 장면이 없어요. 지금 떠나면 탐색이 끝납니다.</color>\n장소로 돌아가 A/D로 기억 보기를 고르고 E로 모으세요.";
+            journal.text = "<color=#FFE2A1>모은 장면이 없어요. 지금 떠나면 탐색이 끝납니다.</color>\n장소로 들어가 물건을 클릭해 조사하고 기억을 모으세요.";
             return;
         }
         GoToSubmit();

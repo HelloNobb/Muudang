@@ -34,20 +34,26 @@ public class PropMarker : MonoBehaviour
             plate.anchoredPosition = new Vector2(Position.x > 255 ? -28 : 28, Position.y > 110 ? -18 : 18);
     }
 
-    public void Refresh(bool nearby, bool inSight, bool seen, bool collected = false)
+    public void Refresh(bool nearby, bool inSight, bool seen, bool collected = false, bool hovered = false)
     {
+        bool active = nearby || hovered;
         bool unreadMemory = seen && Prop != null && !collected;
-        star.transform.parent.gameObject.SetActive(Clue.door || inSight || unreadMemory);
-        if (plateImage != null) plateImage.color = nearby ? PlateNear : PlateIdle;
+        star.transform.parent.gameObject.SetActive(Clue.door || inSight || unreadMemory || hovered);
+        if (plateImage != null) plateImage.color = active ? PlateNear : PlateIdle;
         if (Clue.door)
         {
             star.text = nearby ? $"E {Clue.label}" : Clue.label;
-            star.color = nearby ? Highlight : Cream;
+            star.color = active ? Highlight : Cream;
             return;
         }
         if (nearby)
         {
             star.text = "E";
+            star.color = Highlight;
+        }
+        else if (hovered)
+        {
+            star.text = unreadMemory ? "★" : collected ? "●" : "?";
             star.color = Highlight;
         }
         else if (collected)

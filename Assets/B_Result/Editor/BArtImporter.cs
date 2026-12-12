@@ -18,7 +18,9 @@ public class BArtImporter : AssetPostprocessor
         else if (assetPath.StartsWith("Assets/B_Result/Art/UI/"))
         {
             string file = System.IO.Path.GetFileNameWithoutExtension(assetPath);
-            if (file.StartsWith("btn_dark_")) importer.spriteBorder = new Vector4(6, 6, 6, 6);
+            if (file == "fx_lantern_glow" || file == "fx_godray" || file == "fx_shadow")
+                importer.filterMode = FilterMode.Bilinear;
+            else if (file.StartsWith("btn_dark_")) importer.spriteBorder = new Vector4(6, 6, 6, 6);
             else if (file.StartsWith("btn_")) importer.spriteBorder = new Vector4(8, 8, 8, 8);
             else if (file == "hud_bar") importer.spriteBorder = new Vector4(8, 6, 8, 4);
             else if (file == "panel_frame" || file == "dialogue_box" || file == "card_slot")
