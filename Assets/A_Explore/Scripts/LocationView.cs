@@ -44,6 +44,10 @@ public class LocationView : MonoBehaviour
     [SerializeField] float reach = 40f;
     [SerializeField] float senseRadius = 88f;
     [SerializeField] int linkDiscount = 10; // TODO(기획) 관련 흔적까지 확인한 기억의 비용 절감
+    [SerializeField] Image ghostBody;
+    [SerializeField] Sprite[] ghostFlyFrames; // 아래, 오른아래, 오른, 오른위, 위 순서로 방향마다 프레임을 이어 붙인다. 왼쪽은 좌우 반전
+    [SerializeField] int ghostFramesPerDirection = 4;
+    [SerializeField] float ghostFramesPerSecond = 8f;
 
     [Header("관찰과 기억")]
     [SerializeField] GameObject cardPopup;
@@ -72,6 +76,9 @@ public class LocationView : MonoBehaviour
     RectTransform popupBox, popupFrame;
     Vector2 popupBoxBasePos, popupFrameBasePos;
     float shakeTime;
+    int ghostDirection;
+    bool ghostMoving;
+    float ghostAnimationTime;
 
     void EnsureVisuals()
     {
@@ -166,6 +173,8 @@ public class LocationView : MonoBehaviour
 
     void Update()
     {
+        AnimateGhost();
+        ghostMoving = false;
         if (fadeAlpha > 0f && roomFade != null)
         {
             fadeAlpha = Mathf.Max(0f, fadeAlpha - Time.deltaTime * 3f);
@@ -233,6 +242,8 @@ public class LocationView : MonoBehaviour
             position.y = Mathf.Clamp(position.y, -limit.y + 26, limit.y - 22);
             ghost.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
             if (direction.x != 0) ghost.localScale = new Vector3(Mathf.Sign(direction.x), 1, 1);
+            ghostMoving = true;
+            ghostDirection = direction.y < 0 ? (direction.x != 0 ? 1 : 0) : direction.y > 0 ? (direction.x != 0 ? 3 : 4) : 2;
             RefreshTarget();
         }
 
@@ -421,5 +432,14 @@ public class LocationView : MonoBehaviour
         if (!seen.Contains("desk_drawer")) return "복사한 명함 뒤에 적힌 쪽지. 사무실 서류함 아래 칸이라고 했다.";
         if (!seen.Contains("coat_pocket")) return "남편이 사무실에 두고 간 겉옷도 살펴보자.";
         return "관찰한 물건에서 기억을 볼 수 있다. 제출은 세 장까지.";
+    }
+
+    // 지난 프레임에 움직였으면 바라보는 방향의 비행 프레임을 넘기고, 멈췄으면 그 방향 첫 프레임에 선다.
+    void AnimateGhost()
+    {
+        if (ghostFlyFrames.Length < ghostFramesPerDirection * 5) return;
+        ghostAnimationTime = ghostMoving ? ghostAnimationTime + Time.deltaTime : 0f;
+        int frame = (int)(ghostAnimationTime * ghostFramesPerSecond) % ghostFramesPerDirection;
+        ghostBody.sprite = ghostFlyFrames[ghostDirection * ghostFramesPerDirection + frame];
     }
 }

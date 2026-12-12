@@ -15,6 +15,7 @@ public static class ExploreSceneBuilder
     internal const string PrefabFolder = "Assets/A_Explore/Prefab";
     internal const string GameStatePrefabPath = PrefabFolder + "/GameState.prefab";
     internal const string HudPrefabPath = "Assets/B_Result/Prefabs/Hud.prefab";
+    internal const string MiniArtFolder = "Assets/A_Explore/Art/Mini";
 
     static readonly Color Background = new Color(0.2f, 0.18f, 0.25f);
     static readonly Color ButtonColor = new Color(0.45f, 0.15f, 0.2f);
@@ -127,7 +128,9 @@ public static class ExploreSceneBuilder
             ("cardPopup", popup.gameObject),
             ("cardImage", image),
             ("cardTitle", cardTitle),
-            ("cardDescription", cardDescription));
+            ("cardDescription", cardDescription),
+            ("ghostBody", body));
+        WireSprites(view, "ghostFlyFrames", MiniArtFolder, "ghost_fly_");
         return view;
     }
 
@@ -201,6 +204,19 @@ public static class ExploreSceneBuilder
     {
         var serialized = new SerializedObject(target);
         foreach (var (field, value) in values) serialized.FindProperty(field).objectReferenceValue = value;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // 폴더에서 이름이 prefix로 시작하는 스프라이트를 파일 이름 순서로 배열 필드에 넣는다. 없으면 빈 배열이다.
+    internal static void WireSprites(Object target, string field, string folder, string prefix)
+    {
+        var paths = System.Array.ConvertAll(AssetDatabase.FindAssets("t:Sprite", new[] { folder }), AssetDatabase.GUIDToAssetPath);
+        paths = System.Array.FindAll(paths, path => System.IO.Path.GetFileName(path).StartsWith(prefix));
+        System.Array.Sort(paths, System.StringComparer.Ordinal);
+        var serialized = new SerializedObject(target);
+        var property = serialized.FindProperty(field);
+        property.arraySize = paths.Length;
+        for (int i = 0; i < paths.Length; i++) property.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(paths[i]);
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
