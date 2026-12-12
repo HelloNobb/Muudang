@@ -105,9 +105,9 @@ Judge (static)
 - 스프라이트 임포트: Filter Mode Point, Compression None, Pixels Per Unit 100. Image는 Set Native Size.
 - 한글 TMP 폰트는 _Shared/Fonts (Tools/Jam/Create TMP Fonts, 기본 폰트 Galmuri11 TMP).
   Galmuri11은 Font Size 12의 정수배로 쓴다.
-- TMP 폰트 에셋은 Dynamic이라 에디터에서 새 글자를 쓸 때마다 `_Shared/Fonts/*TMP.asset`이 바뀐다.
-  이 변경분은 커밋하지 않고 `git restore "Assets/_Shared/Fonts/*TMP.asset"`로 되돌린다 (충돌 방지).
-  폰트 설정을 일부러 바꾼 경우에만 사람에게 묻고 커밋한다.
+- 래스터 TMP 폰트(Galmuri11·Galmuri11-Condensed·Galmuri7·DungGeunMo)는 한글 완성형 2350자를 미리 구운 Static 아틀라스다.
+  Dynamic으로 바꾸지 않는다 (글리프 표만 저장되고 텍스처가 1×1로 저장돼 다시 열면 글자가 깨졌다).
+  아틀라스에 없는 글자가 필요하면 Assets/A_Explore/Editor/KoreanCharset.txt에 추가하고 Tools/Jam/Bake Korean Pixel Fonts를 실행한다.
 
 ## 에피소드 1 데이터 (A가 에셋으로 생성)
 - 의뢰인: (이름 미정), 생년월일: (미정, 임시 "1992년 3월 14일")
