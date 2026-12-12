@@ -84,6 +84,8 @@ public static class BSceneBuilder
         RectTransform root = NewPanel("SubmitPanel", canvas);
         var panel = root.gameObject.AddComponent<SubmitPanel>();
         panel.cardPrefab = AssetDatabase.LoadAssetAtPath<DraggableCard>($"{Folder}/Card.prefab");
+        panel.previews = AssetDatabase.FindAssets("t:Sprite", new[] { "Assets/A_Explore/Art/Explore/Clues" })
+            .Select(guid => AssetDatabase.LoadAssetAtPath<Sprite>(AssetDatabase.GUIDToAssetPath(guid))).ToArray();
         panel.emptyImageColor = Placeholder;
 
         // shortcut: 카드 10장(5×2)까지 들어간다. 한 에피소드에서 더 모을 수 있게 되면 ScrollRect로 바꾼다.
@@ -101,6 +103,11 @@ public static class BSceneBuilder
             var slot = (RectTransform)panel.slots[i].transform;
             Place(slot, Vector2.zero, Vector2.zero, new Vector2(82 + i * 90, 16), new Vector2(162 + i * 90, 116));
         }
+
+        // 카드 목록과 슬롯 사이 빈 줄에 조작을 알려 준다.
+        RectTransform guide = NewSolid("Guide", root, Plum);
+        Place(guide, Vector2.zero, Vector2.zero, new Vector2(8, 117), new Vector2(416, 133));
+        NewText("Text", guide, 12, TextAlignmentOptions.Center).text = "카드를 눌러 살펴보고, 전할 장면을 세 장까지 아래 칸에 끌어 놓으세요";
 
         RectTransform detail = NewSolid("Detail", root, Plum);
         Place(detail, Vector2.zero, Vector2.zero, new Vector2(426, 66), new Vector2(628, 326));
@@ -125,7 +132,10 @@ public static class BSceneBuilder
         Place(confirmBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-170, -56), new Vector2(170, 64));
         TMP_Text message = NewText("Text", confirm, 24, TextAlignmentOptions.Center);
         message.text = "정말 아무것도 안 전할까?";
-        Place(message.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 8), new Vector2(0, 48));
+        Place(message.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 18), new Vector2(0, 58));
+        TMP_Text reason = NewText("Reason", confirm, 12, TextAlignmentOptions.Center);
+        reason.text = "아래 칸에 놓은 장면이 없어 근거 없이 점을 친다.";
+        Place(reason.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0), new Vector2(0, 16));
         panel.confirmYes = NewButton("Yes", confirm, "그래, 안 전한다", new Vector2(0.5f, 0.5f), new Vector2(-70, -24));
         panel.confirmNo = NewButton("No", confirm, "다시 고른다", new Vector2(0.5f, 0.5f), new Vector2(70, -24));
         return panel;

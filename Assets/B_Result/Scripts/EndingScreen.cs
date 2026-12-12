@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -17,6 +18,13 @@ public class EndingScreen : MonoBehaviour
         restartButton.onClick.AddListener(Restart);
         if (GameState.Instance == null) return;
         statsText.text = $"최종 복채  {GameState.Instance.Money}\n최종 평판  {GameState.Instance.Reputation}";
+    }
+
+    void Update()
+    {
+        var keys = Keyboard.current;
+        if (keys != null && (keys.spaceKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame))
+            Restart();
     }
 
     // GameState를 없애 다음 판의 Boot가 초기값으로 새로 만들게 하고 시작화면으로 돌아간다.

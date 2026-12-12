@@ -46,6 +46,7 @@ public static class BMapBuilder
         var border = picture.gameObject.AddComponent<Outline>();
         border.effectColor = Cream;
         border.effectDistance = new Vector2(2, 2);
+        border.enabled = false; // 단색 플레이스홀더일 때만 MapBuilding.Setup에서 켠다.
         building.placeholderText = NewText("Placeholder", picture, 24, TextAlignmentOptions.Center);
         building.placeholderText.color = Ink;
 
