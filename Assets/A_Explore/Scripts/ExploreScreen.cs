@@ -11,15 +11,17 @@ public class ExploreScreen : MonoBehaviour
     [SerializeField] GameObject mapPanel;
     [SerializeField] MapView mapView;
     [SerializeField] Button submitButton;
+    [SerializeField] TMP_Text journal;
 
     [Header("장소 화면")]
     [SerializeField] LocationView locationView;
-    [SerializeField] Button backButton;
 
     [Header("타이머")]
     [SerializeField] TMP_Text timerText;
     [SerializeField] GameObject timeWarning;
     [SerializeField] float warningSeconds = 10f;
+
+    [SerializeField] float demoSeconds = 360f; // TODO(기획) 방이 늘어난 첫 의뢰의 시연 시간
 
     float remainingSeconds;
     bool finished;
@@ -34,10 +36,9 @@ public class ExploreScreen : MonoBehaviour
     void Start()
     {
         var episode = GameState.Instance.CurrentEpisode;
-        remainingSeconds = episode.timeLimitSeconds;
+        remainingSeconds = episode.id == "ep1" && demoSeconds > 0 ? demoSeconds : episode.timeLimitSeconds;
 
         mapView.Setup(episode.locations, OpenLocation);
-        backButton.onClick.AddListener(ShowMap);
         submitButton.onClick.AddListener(GoToSubmit);
         timeWarning.SetActive(false);
         ShowMap();
@@ -48,7 +49,8 @@ public class ExploreScreen : MonoBehaviour
     {
         if (finished) return;
         remainingSeconds -= Time.deltaTime;
-        timerText.text = $"남은 시간 {Mathf.CeilToInt(Mathf.Max(0f, remainingSeconds))}";
+        int seconds = Mathf.CeilToInt(Mathf.Max(0f, remainingSeconds));
+        timerText.text = $"남은 시간 {seconds / 60}:{seconds % 60:00}";
         timeWarning.SetActive(remainingSeconds <= warningSeconds);
         if (remainingSeconds <= 0f) GoToSubmit();
     }
@@ -57,7 +59,7 @@ public class ExploreScreen : MonoBehaviour
     void OpenLocation(LocationData location)
     {
         mapPanel.SetActive(false);
-        locationView.Show(location);
+        locationView.Show(location, ShowMap);
     }
 
     // 장소 화면을 끄고 지도 화면으로 돌아온다.
@@ -65,6 +67,9 @@ public class ExploreScreen : MonoBehaviour
     {
         locationView.gameObject.SetActive(false);
         mapPanel.SetActive(true);
+        var state = GameState.Instance;
+        string lead = state.CurrentEpisode.id == "ep1" ? locationView.Lead() : "조사할 장소를 선택하세요.";
+        journal.text = $"<color=#FFE2A1>조사 수첩    장면 {state.CollectedCards.Count}장</color>\n{lead}";
     }
 
     // 모은 카드를 가지고 Submit으로 한 번만 이동한다.

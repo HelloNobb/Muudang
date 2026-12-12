@@ -36,6 +36,7 @@ public static class HubSceneBuilder
 
         Button requestButton = NewButton("RequestButton", canvas, "의뢰받기", new Vector2(0.5f, 0.5f), new Vector2(255, -80));
         TMP_Text queueText = NewText("QueueText", canvas, 12, TextAlignmentOptions.Center);
+        queueText.gameObject.AddComponent<Outline>();
         Place(queueText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(195, -120), new Vector2(315, -100));
 
         RectTransform requestView = ArtImage("RequestView", canvas, "request_room.png", Vector2.zero, new Vector2(640, 360)).rectTransform;

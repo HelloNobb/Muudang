@@ -18,8 +18,8 @@ public class VerdictPanel : MonoBehaviour
     public TMP_Text trustText;
     public Button nextButton;
     public float countSeconds = 1f;
-    public Color gainColor = new Color(0.5f, 0.9f, 0.5f);
-    public Color lossColor = new Color(1f, 0.45f, 0.45f);
+    public Color gainColor = new Color32(159, 217, 214, 255);
+    public Color lossColor = new Color32(226, 86, 107, 255);
 
     [Header("점집 무대")]
     public GameObject stageRoot; // 점집 배경·의뢰인·탁자·전화기. 결과 리포트 때 끈다

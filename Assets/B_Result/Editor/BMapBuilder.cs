@@ -12,8 +12,7 @@ public static class BMapBuilder
     public const string MapPath = Folder + "/Map.prefab";
     static readonly Color Cream = new Color32(255, 246, 230, 255);
     static readonly Color Ink = new Color32(59, 44, 74, 255);
-    static readonly Color Ground = new Color(0.42f, 0.42f, 0.42f);
-    static readonly Color Road = new Color(0.58f, 0.58f, 0.58f);
+    const string Town = "Assets/A_Explore/Art/Explore";
 
     [MenuItem("Tools/Jam/B/지도 프리팹 생성 (덮어쓰기)")]
     public static void Build()
@@ -45,7 +44,7 @@ public static class BMapBuilder
         picture.anchoredPosition = Vector2.zero;
         building.picture = picture.GetComponent<Image>();
         var border = picture.gameObject.AddComponent<Outline>();
-        border.effectColor = Ink;
+        border.effectColor = Cream;
         border.effectDistance = new Vector2(2, 2);
         building.placeholderText = NewText("Placeholder", picture, 24, TextAlignmentOptions.Center);
         building.placeholderText.color = Ink;
@@ -53,15 +52,15 @@ public static class BMapBuilder
         RectTransform stamp = NewBox("Stamp", root, Color.white);
         stamp.GetComponent<Image>().sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/stamp.png");
         stamp.GetComponent<Image>().SetNativeSize();
-        stamp.anchoredPosition = new Vector2(22, -34); // 장소 이름이나 그림이 보이게 카드 모서리에 걸쳐 찍는다.
+        stamp.anchoredPosition = Vector2.zero;
         building.stamp = stamp.gameObject;
 
         RectTransform tag = NewBox("NameTag", root, Cream);
         tag.GetComponent<Image>().sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/bubble.png");
         tag.GetComponent<Image>().type = Image.Type.Sliced;
-        tag.anchorMin = tag.anchorMax = new Vector2(0.5f, 1);
-        tag.pivot = new Vector2(0.5f, 0);
-        tag.anchoredPosition = new Vector2(0, 8);
+        tag.anchorMin = tag.anchorMax = new Vector2(0.5f, 0);
+        tag.pivot = new Vector2(0.5f, 1);
+        tag.anchoredPosition = new Vector2(0, -2);
         var layout = tag.gameObject.AddComponent<HorizontalLayoutGroup>();
         layout.padding = new RectOffset(8, 8, 3, 3);
         layout.childControlWidth = layout.childControlHeight = true;
@@ -73,48 +72,24 @@ public static class BMapBuilder
         return root.gameObject;
     }
 
-    // HUD(22픽셀) 아래를 채우는 640×338 지도. TODO(아트): 컨셉이 정해지면 길 대신 배경 그림을 넣는다.
     static GameObject BuildMap()
     {
-        RectTransform root = NewBox("Map", null, Ground);
-        Place(root, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0, -22));
-        root.gameObject.AddComponent<RectMask2D>(); // 화면 밖으로 나간 길을 자른다.
-        RectTransform roads = NewRect("Roads", root); // 배경 그림을 넣을 때 이 묶음만 지운다.
-        Place(roads, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        var crossing = new Vector2(300, 190);
-        var fork = new Vector2(400, 80);
-        AddRoad(roads, crossing, new Vector2(285, 360));
-        AddRoad(roads, crossing, new Vector2(430, 360));
-        AddRoad(roads, crossing, new Vector2(660, 235));
-        AddRoad(roads, crossing, new Vector2(-20, 145));
-        AddRoad(roads, crossing, fork);
-        AddRoad(roads, fork, new Vector2(480, -20));
-        AddRoad(roads, fork, new Vector2(150, -20));
-
+        RectTransform root = NewBox("Map", null, Color.white);
+        Place(root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        root.GetComponent<Image>().sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{Town}/town.png");
         var map = root.gameObject.AddComponent<MapView>();
         map.buildingPrefab = AssetDatabase.LoadAssetAtPath<MapBuilding>($"{Folder}/MapBuilding.prefab");
         map.area = NewRect("Buildings", root);
         Place(map.area, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        MapView.Place Pin(string id, int x, int y) => new MapView.Place
+        {
+            locationId = id, position = new Vector2(x, y),
+            colorSprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{Town}/pin_{id}.png")
+        };
         map.places = new List<MapView.Place>
         {
-            new MapView.Place { locationId = "home", position = new Vector2(140, 208) },
-            new MapView.Place { locationId = "car", position = new Vector2(272, 62) },
-            new MapView.Place { locationId = "office", position = new Vector2(520, 110) },
+            Pin("home", 119, 253), Pin("car", 261, 68), Pin("office", 501, 170)
         };
-
-        // 회색 배경에서도 위쪽 흰 글자(남은 시간)가 읽히게 어두운 판을 깐다.
-        RectTransform plate = NewBox("TimerPlate", root, new Color(Panel.r, Panel.g, Panel.b, 0.85f));
-        Place(plate, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-60, -22), new Vector2(60, 0));
         return root.gameObject;
-    }
-
-    // 두 점을 잇는 회색 길. 좌표는 지도 왼쪽 아래에서 잰 픽셀이다.
-    static void AddRoad(Transform map, Vector2 from, Vector2 to)
-    {
-        RectTransform road = NewBox("Road", map, Road);
-        road.anchorMin = road.anchorMax = Vector2.zero;
-        road.sizeDelta = new Vector2((to - from).magnitude + 10, 26); // 길끼리 만나는 곳이 비지 않게 조금 늘린다.
-        road.anchoredPosition = (from + to) / 2;
-        road.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(to.y - from.y, to.x - from.x) * Mathf.Rad2Deg);
     }
 }

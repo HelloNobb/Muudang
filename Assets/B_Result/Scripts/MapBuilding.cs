@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// 지도 위 장소 카드. 마우스를 올리면 떠오르며 이름표가 뜨고, 다 조사하면 흑백에 "조사 완료" 도장이 찍힌다.
+// 지도 위 장소 카드. 마우스를 올리면 떠오르고, 다 조사하면 흑백에 "조사 완료" 도장이 찍힌다.
 public class MapBuilding : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
     public Button button; // 움직이지 않는 클릭 영역. 그림이 떠올라도 마우스가 벗어나지 않는다.
@@ -49,7 +49,11 @@ public class MapBuilding : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
             && Location.props.TrueForAll(prop => GameState.Instance.CollectedCards.Contains(prop.card));
         button.interactable = !done;
         stamp.SetActive(done);
-        if (place.colorSprite != null) picture.sprite = done ? place.graySprite : place.colorSprite;
+        if (place.colorSprite != null)
+        {
+            picture.sprite = done && place.graySprite != null ? place.graySprite : place.colorSprite;
+            picture.color = done && place.graySprite == null ? emptyDoneColor : Color.white;
+        }
         else picture.color = done ? emptyDoneColor : Color.white;
         ShowHover(false);
     }
@@ -66,7 +70,7 @@ public class MapBuilding : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
     void ShowHover(bool on)
     {
-        nameTag.SetActive(on);
+        nameTag.SetActive(button.interactable);
         picture.rectTransform.anchoredPosition = on && button.interactable ? Vector2.up * hoverLift : Vector2.zero;
         if (on) transform.SetAsLastSibling(); // 이름표가 옆 건물에 가리지 않게 한다.
     }

@@ -11,9 +11,6 @@ public static class BTitleBuilder
 {
     const string Art = "Assets/B_Result/Art";
     internal const string ScenePath = BSceneBuilder.SceneFolder + "/Title.unity";
-    static readonly Color Ink = new Color32(59, 44, 74, 255);
-    static readonly Color Cream = new Color32(255, 246, 230, 255);
-    static readonly Color Yellow = new Color32(255, 211, 122, 255);
 
     enum Corner { BottomLeft, BottomRight, TopRight }
 
@@ -22,24 +19,24 @@ public static class BTitleBuilder
     {
         new[]
         {
-            new[] { ("무직. 오늘도 별일 없음.", Corner.BottomLeft) },
-            new[] { ("저녁은 라면!", Corner.BottomLeft) },
-            new (string, Corner)[0],
-            new[] { ("…그렇게 죽었다.", Corner.BottomRight) },
+            new[] { ("오늘도 서류 탈락. 이걸로 마흔일곱 번째다.", Corner.BottomLeft) },
+            new[] { ("몰라, 일단 라면이나 먹자!", Corner.BottomLeft) },
+            new[] { ("모, 목에 걸렸…!", Corner.BottomLeft) },
+            new[] { ("잠깐, 저거… 나잖아?!", Corner.BottomRight) },
         },
         new[]
         {
-            new[] { ("갈 데도 없고…", Corner.BottomLeft) },
-            new[] { ("신령님, 오소서~", Corner.BottomLeft) },
-            new[] { ("어? 어어?", Corner.BottomLeft) },
-            new (string, Corner)[0],
+            new[] { ("갈 데도 없는데…\n어, 저긴 불이 켜져 있네?", Corner.BottomLeft) },
+            new[] { ("비나이다, 비나이다.\n아무 신이라도 와 주세요!", Corner.BottomLeft) },
+            new[] { ("잠깐, 나 부른 거 아니잖아!", Corner.BottomLeft) },
+            new[] { ("응? 등이 왜\n이렇게 무겁지…?", Corner.BottomLeft), ("아, 안 떨어져!", Corner.BottomRight) },
         },
         new[]
         {
-            new[] { ("혹시… 신령님?!", Corner.BottomLeft) },
-            new[] { ("꺄아! 실물이 더 빛나세요!", Corner.BottomLeft), ("저 그냥 백수인데요…", Corner.TopRight) },
-            new[] { ("안 돼요! 믿는 사람이 저뿐이라…", Corner.BottomLeft) },
-            new[] { ("제가 꼭 띄워 드릴게요, 신령님!", Corner.BottomLeft) },
+            new[] { ("이 서늘한 기운… 설마, 신령님?!", Corner.BottomLeft), ("아, 안녕하세요…", Corner.TopRight) },
+            new[] { ("드디어 와 주셨네요!\n제가 1호 팬이에요!", Corner.BottomLeft), ("저 그냥 백수인데요…", Corner.TopRight) },
+            new[] { ("안 돼요! 믿는 사람이\n저뿐이라 사라지나 봐요!", Corner.BottomLeft) },
+            new[] { ("손님을 모아요!\n신령님은 제가 꼭 띄울게요!", Corner.BottomLeft), ("저… 취업한 거예요?", Corner.TopRight) },
         },
     };
 
@@ -66,28 +63,28 @@ public static class BTitleBuilder
         RectTransform root = BSceneBuilder.NewPanel("Title", canvas);
         var title = root.gameObject.AddComponent<TitleScreen>();
         NewPicture("Background", root, "Title/title_bg", Vector2.zero);
-        // 점집 간판 글씨. 배경 그림에는 빈 간판만 있다.
-        TMP_Text sign = NewText("SignText", root, 12, TextAlignmentOptions.Center);
-        sign.text = "무우당";
-        sign.color = new Color32(248, 230, 174, 255);
-        Place(sign.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(436, -225), new Vector2(490, -209));
+        AddSign(root);
         BSceneBuilder.NewPanel("Characters", root); // 캐릭터를 여기에 붙이면 배경 앞, 로고와 버튼 뒤에 그려진다.
 
-        // 로고 자리(320×150). 비워 둔다. 글자로 쓰려면 LogoText에 적고, 그림으로 쓰려면 Logo의 Image에 스프라이트를 넣고 켠다.
-        RectTransform logo = NewBox("Logo", root, Color.white);
-        Place(logo, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -180), new Vector2(340, -30));
-        logo.GetComponent<Image>().enabled = false;
-        NewText("LogoText", logo, 72, TextAlignmentOptions.Center);
-
+        NewPicture("Logo", root, "Title/title_logo", new Vector2(20, -30)); // 로고를 바꾸려면 같은 이름의 320×150 그림으로 덮어쓴다.
         title.startButton = NewRoundButton("StartButton", root, "새 게임", new Vector2(0, 1), new Vector2(180, -212), Yellow);
         title.quitButton = NewRoundButton("QuitButton", root, "끝내기", new Vector2(0, 1), new Vector2(180, -248), Cream);
         return title;
     }
 
+    // 점집 간판 글씨. 시작화면과 엔딩의 배경 그림에는 빈 간판만 있다.
+    internal static void AddSign(Transform parent)
+    {
+        TMP_Text sign = NewText("SignText", parent, 12, TextAlignmentOptions.Center);
+        sign.text = "무우당";
+        sign.color = new Color32(247, 228, 177, 255);
+        Place(sign.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(436, -225), new Vector2(490, -209));
+    }
+
     static IntroScreen BuildIntro(Transform canvas)
     {
         // 화면 전체가 클릭을 받는다.
-        RectTransform root = NewBox("Intro", canvas, new Color32(70, 54, 89, 255));
+        RectTransform root = NewBox("Intro", canvas, Ink);
         Place(root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         root.GetComponent<Image>().raycastTarget = true;
         var intro = root.gameObject.AddComponent<IntroScreen>();
@@ -109,7 +106,7 @@ public static class BTitleBuilder
         RectTransform logo = BSceneBuilder.NewPanel("Logo", root);
         NewPicture("Image", logo, "Title/title_logo", new Vector2(160, -80));
         TMP_Text line = NewText("Line", logo, 12, TextAlignmentOptions.Center);
-        line.text = "첫 손님이 문을 두드린다"; // TODO(기획)
+        line.text = "그렇게, 무우당이 문을 열었다."; // TODO(기획)
         line.color = Yellow;
         Place(line.rectTransform, new Vector2(0, 1), Vector2.one, new Vector2(0, -260), new Vector2(0, -236));
         logo.gameObject.SetActive(false);
@@ -129,7 +126,7 @@ public static class BTitleBuilder
     static void AddCaption(Transform panel, string text, Corner corner)
     {
         RectTransform box = NewBox("Caption", panel, Cream);
-        UseBubble(box);
+        Round(box);
         bool right = corner != Corner.BottomLeft, top = corner == Corner.TopRight;
         box.anchorMin = box.anchorMax = box.pivot = new Vector2(right ? 1 : 0, top ? 1 : 0);
         box.anchoredPosition = top ? new Vector2(-10, -10) : right ? new Vector2(-84, 10) : new Vector2(10, 10);
@@ -161,20 +158,7 @@ public static class BTitleBuilder
     {
         Button button = BSceneBuilder.NewButton(name, parent, label, anchor, position);
         button.GetComponent<Image>().color = color;
-        UseBubble((RectTransform)button.transform);
-        button.GetComponentInChildren<TMP_Text>().color = Ink;
-        ColorBlock colors = button.colors; // 기본값은 마우스를 올려도 거의 티가 나지 않는다.
-        colors.highlightedColor = new Color(0.85f, 0.85f, 0.85f);
-        colors.pressedColor = new Color(0.65f, 0.65f, 0.65f);
-        button.colors = colors;
         return button;
-    }
-
-    static void UseBubble(RectTransform rect)
-    {
-        var image = rect.GetComponent<Image>();
-        image.sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/bubble.png");
-        image.type = Image.Type.Sliced;
     }
 
     // 게임이 시작화면부터 켜지게 맨 앞에 넣는다. 다른 씬의 순서는 그대로 둔다.
