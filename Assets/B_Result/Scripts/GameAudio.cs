@@ -32,7 +32,6 @@ public class GameAudio : MonoBehaviour
     public AudioClip endingBadMusic;  // 틀렸거나 모를 때의 엔딩
     public AudioClip spiritMusic;     // 영적능력에 따라 변하는 곡(탐색)
     public AudioClip spiritMusicThin; // 같은 곡에서 저음과 타악만 남긴 판. 영적능력이 줄수록 이쪽이 들린다
-    [Range(0.5f, 1f)] public float emptyPitch = 0.92f; // 영적능력이 0일 때의 빠르기
     [Range(0f, 1f)] public float musicVolume = 0.45f;
     [Range(0f, 1f)] public float sfxVolume = 0.8f;
     public float musicFadeSeconds = 0.8f;
@@ -145,7 +144,7 @@ public class GameAudio : MonoBehaviour
     }
 
     // 다른 곡으로 바뀔 때는 줄였다가 바꾸고 다시 키운다.
-    // 탐색 곡은 영적능력이 줄수록 선율이 빠지고 느려져, 0이 되면 저음과 타악만 남는다.
+    // 탐색 곡은 영적능력이 줄수록 선율이 빠져, 0이 되면 저음과 타악만 남는다.
     void UpdateMusic()
     {
         AudioClip wanted = WantedMusic();
@@ -167,7 +166,6 @@ public class GameAudio : MonoBehaviour
         fullness = Mathf.MoveTowards(fullness, reacts ? Mathf.Clamp01((float)state.SpiritCurrent / state.SpiritMax) : 1f, Time.unscaledDeltaTime);
         musicSource.volume = musicVolume * musicLevel * (thinSource.clip != null ? fullness : 1f);
         thinSource.volume = musicVolume * musicLevel * (1f - fullness);
-        musicSource.pitch = thinSource.pitch = Mathf.Lerp(emptyPitch, 1f, fullness);
         if (thinSource.clip != null && Mathf.Abs(thinSource.timeSamples - musicSource.timeSamples) > 4000)
             thinSource.timeSamples = musicSource.timeSamples; // 두 판이 어긋나면 다시 맞춘다
     }
