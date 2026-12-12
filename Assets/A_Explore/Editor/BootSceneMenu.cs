@@ -23,7 +23,6 @@ public static class BootSceneMenu
         var serialized = new SerializedObject(bootLoader);
         serialized.FindProperty("gameStatePrefab").objectReferenceValue =
             AssetDatabase.LoadAssetAtPath<GameState>(GameStatePrefabPath);
-        serialized.FindProperty("skipRequestForDebug").boolValue = true;
         serialized.ApplyModifiedProperties();
 
         EditorSceneManager.SaveScene(scene);
