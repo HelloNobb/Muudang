@@ -116,7 +116,7 @@ public class HubScreen : MonoBehaviour
         RectTransform rect = frontCustomer.rectTransform;
         Vector2 seat = cushion.anchoredPosition + seatOffset;
         Vector2 position = rect.anchoredPosition;
-        bool animate = clientWalkBackFrames.Length > 0;
+        bool animate = clientWalkBackFrames != null && clientWalkBackFrames.Length > 0; // 빌더로 연결하기 전 씬에서는 비어 있다
         for (float time = 0f; position != seat; time += Time.deltaTime)
         {
             position = Vector2.MoveTowards(position, seat, walkSpeed * Time.deltaTime);

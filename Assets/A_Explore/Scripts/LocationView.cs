@@ -437,7 +437,7 @@ public class LocationView : MonoBehaviour
     // 지난 프레임에 움직였으면 바라보는 방향의 비행 프레임을 넘기고, 멈췄으면 그 방향 첫 프레임에 선다.
     void AnimateGhost()
     {
-        if (ghostFlyFrames.Length < ghostFramesPerDirection * 5) return;
+        if (ghostBody == null || ghostFlyFrames == null || ghostFlyFrames.Length < ghostFramesPerDirection * 5) return; // 빌더로 연결하기 전 씬에서는 비어 있다
         ghostAnimationTime = ghostMoving ? ghostAnimationTime + Time.deltaTime : 0f;
         int frame = (int)(ghostAnimationTime * ghostFramesPerSecond) % ghostFramesPerDirection;
         ghostBody.sprite = ghostFlyFrames[ghostDirection * ghostFramesPerDirection + frame];
