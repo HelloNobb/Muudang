@@ -29,13 +29,14 @@ public static class HubSceneBuilder
 
         RectTransform room = ArtImage("Room", canvas, "room.png", Vector2.zero, new Vector2(640, 360)).rectTransform;
         Bob(ArtImage("Ghost", room, "ghost.png", new Vector2(0, 110), new Vector2(40, 48)), 3f, 2f);
-        Bob(ArtImage("Shaman", room, "shaman.png", new Vector2(0, 50), new Vector2(48, 48)), 1f, 2.6f);
+        Bob(ArtImage("Shaman", room, "shaman.png", new Vector2(0, 50), new Vector2(36, 48)), 1f, 2.6f);
         ArtImage("SmallTable", room, "small_table.png", new Vector2(0, 18), new Vector2(40, 16));
         ArtImage("Bubble", room, "bubble.png", new Vector2(36, 72), new Vector2(28, 18));
         RectTransform cushion = ArtImage("Cushion", room, "cushion.png", new Vector2(0, -50), new Vector2(32, 16)).rectTransform;
 
         Button requestButton = NewButton("RequestButton", canvas, "의뢰받기", new Vector2(0.5f, 0.5f), new Vector2(255, -80));
         TMP_Text queueText = NewText("QueueText", canvas, 12, TextAlignmentOptions.Center);
+        queueText.gameObject.AddComponent<Outline>();
         Place(queueText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(195, -120), new Vector2(315, -100));
 
         RectTransform requestView = ArtImage("RequestView", canvas, "request_room.png", Vector2.zero, new Vector2(640, 360)).rectTransform;
