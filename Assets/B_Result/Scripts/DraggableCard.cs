@@ -27,6 +27,7 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         if (data.image == null) return;
         image.sprite = data.image;
         image.color = Color.white;
+        image.SetNativeSize();
     }
 
     public void OnBeginDrag(PointerEventData eventData)

@@ -1,0 +1,259 @@
+using System.Collections.Generic;
+using System.Linq;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+using static BUiPrefabBuilder;
+
+// B 담당 씬 3개(Request, Result, Ending)를 만든다. 다시 실행하면 씬을 덮어쓴다.
+// 모든 좌표는 640×360 캔버스 기준 픽셀이다.
+public static class BSceneBuilder
+{
+    const string SceneFolder = "Assets/B_Result/Scenes";
+    static readonly Color Background = new Color(0.2f, 0.18f, 0.25f);
+    static readonly Color ButtonColor = new Color(0.45f, 0.15f, 0.2f);
+
+    [MenuItem("Tools/Jam/B/씬 생성 (덮어쓰기)")]
+    public static void Build()
+    {
+        if (!Application.isBatchMode && AssetDatabase.IsValidFolder(SceneFolder) && !EditorUtility.DisplayDialog("B 씬 생성",
+                "Request, Result, Ending 씬과 UI 프리팹을 새로 만들어 덮어쓴다. 손으로 고친 내용은 사라진다.", "덮어쓰기", "취소")) return;
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
+        BUiPrefabBuilder.Build();
+        if (!AssetDatabase.IsValidFolder(SceneFolder)) AssetDatabase.CreateFolder("Assets/B_Result", "Scenes");
+        BuildRequest();
+        BuildResult();
+        BuildEnding();
+        AddToBuildSettings();
+    }
+
+    static void BuildRequest()
+    {
+        Transform canvas = NewScene();
+        AddBootstrap(Phase.Request, false);
+        var screen = canvas.gameObject.AddComponent<RequestScreen>();
+
+        RectTransform client = NewBox("Client", canvas, Panel);
+        Place(client, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -66), new Vector2(210, -16));
+        screen.clientText = NewText("Text", client, 12, TextAlignmentOptions.Left);
+        Place(screen.clientText.rectTransform, Vector2.zero, Vector2.one, new Vector2(12, 4), new Vector2(-6, -4));
+
+        screen.dialogue = AddPrefab<DialogueBox>("DialogueBox", canvas);
+
+        RectTransform question = NewBox("Question", canvas, Panel);
+        Place(question, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-280, -130), new Vector2(280, 110));
+        screen.questionRoot = question.gameObject;
+        screen.questionText = NewText("Text", question, 24, TextAlignmentOptions.Center);
+        screen.questionText.color = new Color(1f, 0.87f, 0.5f);
+        Place(screen.questionText.rectTransform, Vector2.zero, Vector2.one, new Vector2(20, 60), new Vector2(-20, -16));
+        screen.mapButton = NewButton("MapButton", question, "지도 펼치기", new Vector2(0.5f, 0), new Vector2(0, 32));
+        SaveScene("Request");
+    }
+
+    static void BuildResult()
+    {
+        Transform canvas = NewScene();
+        AddBootstrap(Phase.Submit, true);
+        var screen = canvas.gameObject.AddComponent<ResultScreen>();
+
+        SubmitPanel submit = BuildSubmitPanel(canvas);
+        screen.submitPanel = submit.gameObject;
+        screen.verdictPanel = BuildVerdictPanel(canvas, submit);
+        screen.shopPanel = BuildShopPanel(canvas);
+        AddPrefab<Hud>("Hud", canvas);
+
+        // 켤 패널은 ResultScreen이 Start에서 정한다. 그 전에 패널이 먼저 시작되지 않게 꺼 둔다.
+        screen.submitPanel.SetActive(false);
+        screen.verdictPanel.SetActive(false);
+        screen.shopPanel.SetActive(false);
+        SaveScene("Result");
+    }
+
+    static SubmitPanel BuildSubmitPanel(Transform canvas)
+    {
+        RectTransform root = NewPanel("SubmitPanel", canvas);
+        var panel = root.gameObject.AddComponent<SubmitPanel>();
+        panel.cardPrefab = AssetDatabase.LoadAssetAtPath<DraggableCard>($"{Folder}/Card.prefab");
+        panel.emptyImageColor = Placeholder;
+
+        // shortcut: 카드 10장(5×2)까지 들어간다. 한 에피소드에서 더 모을 수 있게 되면 ScrollRect로 바꾼다.
+        RectTransform list = NewRect("CardList", root);
+        Place(list, Vector2.zero, Vector2.zero, new Vector2(14, 134), new Vector2(410, 326));
+        var grid = list.gameObject.AddComponent<GridLayoutGroup>();
+        grid.cellSize = new Vector2(72, 92);
+        grid.spacing = new Vector2(8, 8);
+        panel.cardList = list;
+
+        panel.slots = new CardSlot[3];
+        for (int i = 0; i < panel.slots.Length; i++)
+        {
+            panel.slots[i] = AddPrefab<CardSlot>("CardSlot", root);
+            var slot = (RectTransform)panel.slots[i].transform;
+            Place(slot, Vector2.zero, Vector2.zero, new Vector2(82 + i * 90, 16), new Vector2(162 + i * 90, 116));
+        }
+
+        RectTransform detail = NewBox("Detail", root, Panel);
+        Place(detail, Vector2.zero, Vector2.zero, new Vector2(426, 66), new Vector2(628, 326));
+        RectTransform picture = NewBox("Image", detail, Placeholder);
+        Place(picture, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-80, -130), new Vector2(80, -10)); // 카드 그림 원본 크기 160×120
+        panel.detailRoot = detail.gameObject;
+        panel.detailImage = picture.GetComponent<Image>();
+        panel.detailTitle = NewText("Title", detail, 12, TextAlignmentOptions.Left);
+        Place(panel.detailTitle.rectTransform, new Vector2(0, 1), Vector2.one, new Vector2(12, -158), new Vector2(-12, -138));
+        panel.detailDescription = NewText("Description", detail, 12, TextAlignmentOptions.TopLeft);
+        Place(panel.detailDescription.rectTransform, Vector2.zero, Vector2.one, new Vector2(12, 8), new Vector2(-12, -164));
+
+        panel.submitButton = NewButton("SubmitButton", root, "무당에게 전하기", Vector2.zero, new Vector2(527, 33));
+
+        // 뒤의 카드와 버튼이 눌리지 않게 화면 전체를 덮는다.
+        RectTransform confirm = NewBox("Confirm", root, new Color(0, 0, 0, 0.8f));
+        Place(confirm, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        confirm.GetComponent<Image>().raycastTarget = true;
+        panel.confirmRoot = confirm.gameObject;
+        RectTransform confirmBox = NewBox("Box", confirm, new Color(Panel.r, Panel.g, Panel.b));
+        Place(confirmBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-170, -56), new Vector2(170, 64));
+        TMP_Text message = NewText("Text", confirm, 24, TextAlignmentOptions.Center);
+        message.text = "정말 아무것도 안 전할까?";
+        Place(message.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 8), new Vector2(0, 48));
+        panel.confirmYes = NewButton("Yes", confirm, "그래, 안 전한다", new Vector2(0.5f, 0.5f), new Vector2(-70, -24));
+        panel.confirmNo = NewButton("No", confirm, "다시 고른다", new Vector2(0.5f, 0.5f), new Vector2(70, -24));
+        return panel;
+    }
+
+    static GameObject BuildVerdictPanel(Transform canvas, SubmitPanel submit)
+    {
+        RectTransform root = NewPanel("VerdictPanel", canvas);
+        var panel = root.gameObject.AddComponent<VerdictPanel>();
+        panel.submitPanel = submit;
+
+        RectTransform result = NewBox("Result", root, Panel);
+        Place(result, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-140, -56), new Vector2(140, 84));
+        var layout = result.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(20, 20, 10, 10);
+        layout.childControlWidth = layout.childControlHeight = true;
+        panel.resultRoot = result.gameObject;
+        panel.moneyText = NewText("Money", result, 24, TextAlignmentOptions.Left);
+        panel.reputationText = NewText("Reputation", result, 24, TextAlignmentOptions.Left);
+        panel.trustText = NewText("Trust", result, 24, TextAlignmentOptions.Left);
+
+        panel.dialogue = AddPrefab<DialogueBox>("DialogueBox", root);
+        panel.nextButton = NewButton("NextButton", root, "다음", new Vector2(0.5f, 0), new Vector2(0, 80));
+        return root.gameObject;
+    }
+
+    static GameObject BuildShopPanel(Transform canvas)
+    {
+        RectTransform root = NewPanel("ShopPanel", canvas);
+        var panel = root.gameObject.AddComponent<ShopPanel>();
+        AddUpgradeRow(panel.spirit, "Spirit", root, 70);
+        AddUpgradeRow(panel.money, "Money", root, 16);
+        AddUpgradeRow(panel.trust, "Trust", root, -38);
+        panel.nextButton = NewButton("NextButton", root, "다음 의뢰", new Vector2(0.5f, 0), new Vector2(0, 50));
+        return root.gameObject;
+    }
+
+    static void AddUpgradeRow(ShopPanel.Upgrade upgrade, string name, Transform parent, float y)
+    {
+        RectTransform row = NewBox(name, parent, Panel);
+        Place(row, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-230, y - 23), new Vector2(230, y + 23));
+        upgrade.label = NewText("Label", row, 12, TextAlignmentOptions.Left);
+        Place(upgrade.label.rectTransform, Vector2.zero, Vector2.one, new Vector2(14, 0), new Vector2(-210, 0));
+        upgrade.priceText = NewText("Price", row, 12, TextAlignmentOptions.Right);
+        Place(upgrade.priceText.rectTransform, Vector2.zero, Vector2.one, new Vector2(250, 0), new Vector2(-142, 0));
+        upgrade.buyButton = NewButton("BuyButton", row, "사기", new Vector2(1, 0.5f), new Vector2(-70, 0));
+    }
+
+    static void BuildEnding()
+    {
+        Transform canvas = NewScene();
+        AddBootstrap(Phase.Ending, false);
+        var screen = canvas.gameObject.AddComponent<EndingScreen>();
+        screen.statsText = NewText("Stats", canvas, 24, TextAlignmentOptions.Center);
+        Place(screen.statsText.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 20), new Vector2(0, 100));
+        screen.closingText = NewText("Closing", canvas, 12, TextAlignmentOptions.Center);
+        Place(screen.closingText.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(60, -40), new Vector2(-60, 12));
+        screen.restartButton = NewButton("RestartButton", canvas, "처음으로", new Vector2(0.5f, 0), new Vector2(0, 70));
+        SaveScene("Ending");
+    }
+
+    // 카메라, 640×360 기준 픽셀 캔버스, 새 Input System용 EventSystem이 있는 빈 씬을 연다.
+    static Transform NewScene()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+        var camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>();
+        camera.orthographic = true;
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = Background;
+
+        var go = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        var canvas = go.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.pixelPerfect = true;
+        var scaler = go.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(640, 360);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+        return go.transform;
+    }
+
+    // 프로젝트에 있는 에피소드를 id 순서로 모두 넣는다.
+    static void AddBootstrap(Phase phase, bool prefillCards)
+    {
+        var bootstrap = new GameObject("StandaloneBootstrap").AddComponent<StandaloneBootstrap>();
+        bootstrap.startPhase = phase;
+        bootstrap.prefillCards = prefillCards;
+        bootstrap.episodes = AssetDatabase.FindAssets("t:EpisodeData")
+            .Select(guid => AssetDatabase.LoadAssetAtPath<EpisodeData>(AssetDatabase.GUIDToAssetPath(guid)))
+            .OrderBy(episode => episode.id).ToList();
+        if (bootstrap.episodes.Count == 0)
+            Debug.LogWarning("에피소드 에셋이 아직 없다. A의 에셋을 받은 뒤 다시 생성하거나 StandaloneBootstrap에 직접 넣을 것.");
+    }
+
+    static void SaveScene(string name)
+    {
+        EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), $"{SceneFolder}/{name}.unity");
+    }
+
+    // A가 등록한 씬은 그대로 두고 빠진 B 씬만 뒤에 더한다.
+    static void AddToBuildSettings()
+    {
+        List<EditorBuildSettingsScene> scenes = EditorBuildSettings.scenes.ToList();
+        foreach (string name in new[] { "Request", "Result", "Ending" })
+        {
+            string path = $"{SceneFolder}/{name}.unity";
+            if (scenes.All(scene => scene.path != path)) scenes.Add(new EditorBuildSettingsScene(path, true));
+        }
+        EditorBuildSettings.scenes = scenes.ToArray();
+    }
+
+    static T AddPrefab<T>(string name, Transform parent) where T : Component
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{name}.prefab");
+        return ((GameObject)PrefabUtility.InstantiatePrefab(prefab, parent)).GetComponent<T>();
+    }
+
+    // HUD 아래를 채우는 투명 패널.
+    static RectTransform NewPanel(string name, Transform parent)
+    {
+        RectTransform rect = NewRect(name, parent);
+        Place(rect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        return rect;
+    }
+
+    // 120×30 버튼. position은 anchor에서 버튼 중심까지의 거리다.
+    static Button NewButton(string name, Transform parent, string label, Vector2 anchor, Vector2 position)
+    {
+        RectTransform rect = NewBox(name, parent, ButtonColor);
+        rect.GetComponent<Image>().raycastTarget = true;
+        Place(rect, anchor, anchor, position - new Vector2(60, 15), position + new Vector2(60, 15));
+        NewText("Text", rect, 12, TextAlignmentOptions.Center).text = label;
+        return rect.gameObject.AddComponent<Button>();
+    }
+}
