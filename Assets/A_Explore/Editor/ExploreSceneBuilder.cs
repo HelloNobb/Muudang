@@ -18,7 +18,6 @@ public static class ExploreSceneBuilder
 
     static readonly Color Background = new Color(0.2f, 0.18f, 0.25f);
     static readonly Color ButtonColor = new Color(0.45f, 0.15f, 0.2f);
-    const string Art = "Assets/A_Explore/Art/Explore";
     static readonly Color WarningColor = new Color(1f, 0.35f, 0.3f);
 
     // 조사 지점 프리팹과 Explore 씬을 만들고 저장한다.
@@ -35,6 +34,8 @@ public static class ExploreSceneBuilder
         // 지도 화면
         var map = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(BMapBuilder.MapPath), canvas);
         Button submitButton = NewButton("SubmitButton", map.transform, "점괘 내리러 가기", new Vector2(1, 0), new Vector2(-80, 26));
+
+        var journal = Plate("Journal", map.transform, new Vector2(-100, -155), new Vector2(420, 38));
 
         // 장소 화면
         LocationView locationView = BuildLocationView(canvas, markerPrefab);
@@ -55,6 +56,7 @@ public static class ExploreSceneBuilder
             ("mapPanel", map),
             ("mapView", map.GetComponent<MapView>()),
             ("submitButton", submitButton),
+            ("journal", journal),
             ("locationView", locationView),
             ("timerText", timerText),
             ("timeWarning", warning.gameObject));
@@ -70,25 +72,7 @@ public static class ExploreSceneBuilder
         RectTransform root = NewBox("LocationView", canvas, Color.white);
         Place(root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         var view = root.gameObject.AddComponent<LocationView>();
-        Sprite Load(string file) => AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/{file}.png");
-        view.rooms = new[] { Load("home"), Load("car"), Load("office") };
-        // 원화의 왼쪽 위 기준 픽셀 좌표를 무대 중심 기준으로 변환한다.
-        LocationView.Clue Clue(string id, int x, int y) => new LocationView.Clue
-        {
-            preview = Load($"Clues/{id}"), position = new Vector2(x - 320, 180 - y)
-        };
-        view.clues = new[]
-        {
-            Clue("shirt", 42, 118),
-            Clue("laundry_basket", 150, 271),
-            Clue("husband_drawer", 547, 258),
-            Clue("blackbox", 212, 33),
-            Clue("navigation", 328, 89),
-            Clue("shopping_bag", 419, 183),
-            Clue("monitor", 116, 94),
-            Clue("desk_drawer", 205, 149),
-            Clue("coat_pocket", 622, 107),
-        };
+        view.rooms = ExploreRooms.Build();
         RectTransform propArea = NewRect("PropArea", root);
         Place(propArea, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         var ghost = NewRect("Ghost", root);
@@ -98,28 +82,26 @@ public static class ExploreSceneBuilder
         body.SetNativeSize();
         body.gameObject.AddComponent<FloatBob>();
 
-        var title = Plate("Title", root, new Vector2(-272, 145), new Vector2(80, 22));
-        var tooltip = Plate("Tooltip", root, new Vector2(0, -166), new Vector2(336, 22));
+        var title = Plate("Title", root, new Vector2(-258, 145), new Vector2(108, 22));
+        var progress = Plate("Progress", root, new Vector2(239, 145), new Vector2(146, 22));
+        var tooltip = Plate("Tooltip", root, new Vector2(0, -166), new Vector2(302, 22));
         var exit = Plate("Exit", root, new Vector2(0, -142), new Vector2(82, 22));
-        exit.text = "지도로 [E]";
         ghost.SetAsLastSibling();
-        TMP_Text feedback = NewText("Feedback", root, 12, TextAlignmentOptions.Center);
-        feedback.color = WarningColor;
-        feedback.gameObject.AddComponent<Outline>();
-        Place(feedback.rectTransform, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(-150, -108), new Vector2(150, -88));
 
         // 카드 확인 중에는 이동을 멈추고 E만 받는다.
         RectTransform popup = NewBox("CardPopup", root, new Color(0, 0, 0, 0.8f));
         Place(popup, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         RectTransform box = NewBox("Box", popup, new Color(Panel.r, Panel.g, Panel.b));
-        Place(box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-166, -120), new Vector2(166, 120));
-        RectTransform picture = NewBox("Image", box, Color.white);
+        Place(box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-186, -128), new Vector2(186, 128));
+        RectTransform picture = NewBox("Window", box, new Color(0.25f, 0.21f, 0.33f));
+        picture.gameObject.AddComponent<RectMask2D>();
+        var image = NewBox("Image", picture, Color.white).GetComponent<Image>();
         Place(picture, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-80, -130), new Vector2(80, -10)); // 카드 그림 원본 크기 160×120
         TMP_Text cardTitle = NewText("Title", box, 12, TextAlignmentOptions.Left);
         Place(cardTitle.rectTransform, new Vector2(0, 1), Vector2.one, new Vector2(12, -158), new Vector2(-12, -138));
         TMP_Text cardDescription = NewText("Description", box, 12, TextAlignmentOptions.TopLeft);
-        Place(cardDescription.rectTransform, Vector2.zero, Vector2.one, new Vector2(12, 44), new Vector2(-12, -162));
-        Plate("Close", box, new Vector2(0, -96), new Vector2(120, 24)).text = "[E] 닫기";
+        Place(cardDescription.rectTransform, Vector2.zero, Vector2.one, new Vector2(12, 36), new Vector2(-12, -162));
+        var action = Plate("Action", box, new Vector2(0, -101), new Vector2(324, 26));
         popup.gameObject.SetActive(false);
 
         Wire(view,
@@ -130,9 +112,11 @@ public static class ExploreSceneBuilder
             ("ghost", ghost),
             ("exit", exit.transform.parent),
             ("tooltipText", tooltip),
-            ("feedbackText", feedback),
+            ("progressText", progress),
+            ("exitText", exit),
+            ("actionText", action),
             ("cardPopup", popup.gameObject),
-            ("cardImage", picture.GetComponent<Image>()),
+            ("cardImage", image),
             ("cardTitle", cardTitle),
             ("cardDescription", cardDescription));
         return view;
@@ -150,7 +134,7 @@ public static class ExploreSceneBuilder
     {
         var root = NewRect("PropMarker", null);
         var marker = root.gameObject.AddComponent<PropMarker>();
-        marker.star = Plate("Star", root, Vector2.zero, new Vector2(16, 16));
+        marker.star = Plate("Hint", root, Vector2.zero, new Vector2(16, 16));
         marker.star.transform.parent.gameObject.AddComponent<FloatBob>();
         return root.gameObject;
     }
