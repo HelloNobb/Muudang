@@ -18,7 +18,6 @@ public static class ExploreSceneBuilder
     internal const string MiniArtFolder = "Assets/A_Explore/Art/Mini";
 
     static readonly Color Background = new Color(0.2f, 0.18f, 0.25f);
-    static readonly Color ButtonColor = new Color(0.45f, 0.15f, 0.2f);
     static readonly Color WarningColor = new Color(1f, 0.35f, 0.3f);
 
     // 조사 지점 프리팹과 Explore 씬을 만들고 저장한다.
@@ -26,7 +25,11 @@ public static class ExploreSceneBuilder
     public static void Build()
     {
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        BuildNow();
+    }
 
+    internal static void BuildNow()
+    {
         var markerPrefab = SavePrefab(BuildMarker());
 
         Transform canvas = NewScene();
@@ -34,24 +37,22 @@ public static class ExploreSceneBuilder
 
         // 지도 화면
         var map = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(BMapBuilder.MapPath), canvas);
-        Button submitButton = NewButton("SubmitButton", map.transform, "점괘 내리러 가기", new Vector2(1, 0), new Vector2(-80, 26));
+        Button submitButton = NewButton("SubmitButton", map.transform, "점괘 내리러 가기", new Vector2(1, 0), new Vector2(-80, 26), ButtonStyle.Crimson);
 
-        var journal = Plate("Journal", map.transform, new Vector2(-100, -155), new Vector2(420, 38));
-        Place(journal.rectTransform, Vector2.zero, Vector2.one, new Vector2(10, 2), new Vector2(-10, -2));
+        var journal = Plate("Journal", map.transform, new Vector2(-100, -155), new Vector2(414, 38), 0.88f);
+        Place(journal.rectTransform, Vector2.zero, Vector2.one, new Vector2(12, 3), new Vector2(-12, -3));
 
         // 장소 화면
         LocationView locationView = BuildLocationView(canvas, markerPrefab);
 
         // 위쪽 수치(B의 HUD)와 타이머는 두 화면 위에 그린다.
         PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HudPrefabPath), canvas);
-        Plate("TimerPlate", canvas, new Vector2(0, 146), new Vector2(106, 22));
-        TMP_Text timerText = NewText("Timer", canvas, 12, TextAlignmentOptions.Center);
-        Place(timerText.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-100, -44), new Vector2(100, -24));
+        TMP_Text timerText = Plate("TimerPlate", canvas, new Vector2(0, 144), new Vector2(108, 19), 0.82f);
         TMP_Text warning = NewText("TimeWarning", canvas, 12, TextAlignmentOptions.Center);
         warning.text = "시간이 얼마 남지 않았다!";
         warning.color = WarningColor;
         warning.gameObject.AddComponent<Outline>();
-        Place(warning.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-150, -64), new Vector2(150, -44));
+        Place(warning.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-150, -68), new Vector2(150, -48));
 
         Wire(screen,
             ("gameStatePrefab", AssetDatabase.LoadAssetAtPath<GameState>(GameStatePrefabPath)),
@@ -60,6 +61,8 @@ public static class ExploreSceneBuilder
             ("submitButton", submitButton),
             ("journal", journal),
             ("locationView", locationView),
+            ("lanternGlowSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/B_Result/Art/UI/fx_lantern_glow.png")),
+            ("godRaySprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/B_Result/Art/UI/fx_godray.png")),
             ("timerText", timerText),
             ("timeWarning", warning.gameObject));
         NewFader(canvas);
@@ -68,54 +71,65 @@ public static class ExploreSceneBuilder
         Debug.Log("Explore 씬 생성 완료");
     }
 
-    // 배경과 조사 지점은 같은 640×360 좌표계를 쓴다.
+    // 배경과 조사 지점은 같은 640×360 좌표계를 쓴다. World 컨테이너가 2.5D 패럴랙스와 미세 흔들림을 담당한다.
     static LocationView BuildLocationView(Transform canvas, GameObject markerPrefab)
     {
-        RectTransform root = NewBox("LocationView", canvas, Color.white);
+        RectTransform root = NewBox("LocationView", canvas, Color.clear);
         Place(root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         var view = root.gameObject.AddComponent<LocationView>();
         view.rooms = ExploreRooms.Build();
-        RectTransform propArea = NewRect("PropArea", root);
+
+        RectTransform world = NewRect("World", root);
+        Place(world, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        world.localScale = Vector3.one * 1.045f;
+
+        RectTransform roomBgRect = NewBox("RoomBg", world, Color.white);
+        Place(roomBgRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        Image roomBg = roomBgRect.GetComponent<Image>();
+
+        RectTransform propArea = NewRect("PropArea", world);
         Place(propArea, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        var ghost = NewRect("Ghost", root);
+
+        var exit = Plate("Exit", world, new Vector2(0, -142), new Vector2(88, 18), 0.72f);
+
+        var ghost = NewRect("Ghost", world);
         ghost.sizeDelta = new Vector2(44, 52); // 비행 프레임 크기
         var body = NewBox("Body", ghost, Color.white).GetComponent<Image>();
         body.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(MiniArtFolder + "/ghost_fly_0_0.png");
         body.SetNativeSize();
         body.gameObject.AddComponent<FloatBob>();
 
-        var title = Plate("Title", root, new Vector2(-258, 145), new Vector2(108, 22));
-        var progress = Plate("Progress", root, new Vector2(239, 145), new Vector2(146, 22));
-        var tooltip = Plate("Tooltip", root, new Vector2(0, -166), new Vector2(308, 22));
-        var exit = Plate("Exit", root, new Vector2(0, -142), new Vector2(96, 22));
-        ghost.SetAsLastSibling();
+        var title = Plate("Title", root, new Vector2(-262, 144), new Vector2(102, 19), 0.82f);
+        var progress = Plate("Progress", root, new Vector2(242, 144), new Vector2(140, 19), 0.82f);
+        var tooltip = Plate("Tooltip", root, new Vector2(0, -168), new Vector2(304, 18), 0.78f);
 
-        // 카드 확인 중에는 이동을 멈추고 E만 받는다.
+        // 카드 확인 중에는 이동을 멈추고 클릭·키보드 입력을 받는다.
         RectTransform popup = NewBox("CardPopup", root, new Color(0, 0, 0, 0.8f));
         Place(popup, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        RectTransform boxFrame = NewBox("BoxFrame", popup, Cream);
-        Round(boxFrame);
-        Place(boxFrame, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-188, -130), new Vector2(188, 130));
-        RectTransform box = NewBox("Box", popup, Plum);
-        Round(box);
-        Place(box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-186, -128), new Vector2(186, 128));
-        RectTransform pictureFrame = NewBox("WindowFrame", box, Slot);
-        Place(pictureFrame, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-82, -132), new Vector2(82, -8));
+        RectTransform box = NewBox("Box", popup, Color.white);
+        Skin(box, "panel_frame");
+        Place(box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-188, -130), new Vector2(188, 130));
+        RectTransform pictureFrame = NewBox("WindowFrame", box, Color.white);
+        Skin(pictureFrame, "window_frame");
+        Place(pictureFrame, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-83, -135), new Vector2(83, -9));
         RectTransform picture = NewBox("Window", box, new Color(0.25f, 0.21f, 0.33f));
         picture.gameObject.AddComponent<RectMask2D>();
         var image = NewBox("Image", picture, Color.white).GetComponent<Image>();
-        Place(picture, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-80, -130), new Vector2(80, -10)); // 카드 그림 원본 크기 160×120
+        Place(picture, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-80, -132), new Vector2(80, -12)); // 카드 그림 원본 크기 160×120
         TMP_Text cardTitle = NewText("Title", box, 12, TextAlignmentOptions.Left);
-        cardTitle.color = Cream;
-        Place(cardTitle.rectTransform, new Vector2(0, 1), Vector2.one, new Vector2(12, -158), new Vector2(-12, -138));
+        cardTitle.color = Yellow;
+        Place(cardTitle.rectTransform, new Vector2(0, 1), Vector2.one, new Vector2(14, -160), new Vector2(-14, -140));
         TMP_Text cardDescription = NewText("Description", box, 12, TextAlignmentOptions.TopLeft);
         cardDescription.color = Cream;
-        Place(cardDescription.rectTransform, Vector2.zero, Vector2.one, new Vector2(12, 36), new Vector2(-12, -162));
-        var action = Plate("Action", box, new Vector2(0, -101), new Vector2(332, 26));
+        Place(cardDescription.rectTransform, Vector2.zero, Vector2.one, new Vector2(14, 42), new Vector2(-14, -164));
+        var action = Plate("Action", box, new Vector2(0, -101), new Vector2(336, 26));
         popup.gameObject.SetActive(false);
 
+        const string UiArt = "Assets/B_Result/Art/UI";
         Wire(view,
             ("background", root.GetComponent<Image>()),
+            ("world", world),
+            ("roomBackground", roomBg),
             ("titleText", title),
             ("propArea", propArea),
             ("markerPrefab", markerPrefab.GetComponent<PropMarker>()),
@@ -129,15 +143,23 @@ public static class ExploreSceneBuilder
             ("cardImage", image),
             ("cardTitle", cardTitle),
             ("cardDescription", cardDescription),
+            ("lanternGlowSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/fx_lantern_glow.png")),
+            ("godRaySprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/fx_godray.png")),
+            ("clickRingSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/fx_click_ring.png")),
+            ("windowFrameSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/window_frame.png")),
+            ("choiceNormalSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/btn_dark_normal.png")),
+            ("choiceSelectedSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/btn_primary_normal.png")),
+            ("plateDarkSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/plate_dark.png")),
             ("ghostBody", body));
         WireSprites(view, "ghostFlyFrames", MiniArtFolder, "ghost_fly_");
         return view;
     }
 
-    static TMP_Text Plate(string name, Transform parent, Vector2 position, Vector2 size)
+    static TMP_Text Plate(string name, Transform parent, Vector2 position, Vector2 size, float alpha = 1f)
     {
-        var rect = NewBox(name, parent, Panel);
-        Round(rect);
+        var rect = NewBox(name, parent, Color.white);
+        Skin(rect, "plate_dark");
+        if (alpha < 1f) rect.GetComponent<Image>().color = new Color(1f, 1f, 1f, alpha);
         rect.sizeDelta = size;
         rect.anchoredPosition = position;
         var text = NewText("Text", rect, 12, TextAlignmentOptions.Center);
@@ -149,23 +171,33 @@ public static class ExploreSceneBuilder
     {
         var root = NewRect("PropMarker", null);
         var marker = root.gameObject.AddComponent<PropMarker>();
-        marker.star = Plate("Hint", root, Vector2.zero, new Vector2(18, 18));
-        marker.star.transform.parent.gameObject.AddComponent<FloatBob>();
+        var badge = NewBox("Hint", root, Color.white);
+        Skin(badge, "marker_badge");
+        badge.sizeDelta = new Vector2(20, 20);
+        badge.anchoredPosition = Vector2.zero;
+        marker.star = NewText("Text", badge, 12, TextAlignmentOptions.Center);
+        marker.star.color = Cream;
+        badge.gameObject.AddComponent<FloatBob>();
         return root.gameObject;
     }
 
-    // 카메라, 640×360 기준 픽셀 캔버스, 새 Input System용 EventSystem이 있는 빈 씬을 연다.
+    // 카메라(URP 포스트프로세싱 포함), 640×360 기준 픽셀 캔버스, 새 Input System용 EventSystem이 있는 빈 씬을 연다.
     internal static Transform NewScene()
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
         var camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>();
         camera.orthographic = true;
+        camera.orthographicSize = 5f;
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = Background;
+        camera.gameObject.AddComponent<AtmosphereVolume>();
 
         var go = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-        go.GetComponent<Canvas>().pixelPerfect = true;
+        var canvas = go.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceCamera;
+        canvas.worldCamera = camera;
+        canvas.planeDistance = 10f;
+        canvas.pixelPerfect = true;
         var scaler = go.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(640, 360);
@@ -178,17 +210,18 @@ public static class ExploreSceneBuilder
         return stage;
     }
 
-    // 120×30 버튼. position은 anchor에서 버튼 중심까지의 거리다.
-    internal static Button NewButton(string name, Transform parent, string label, Vector2 anchor, Vector2 position)
+    // 120×30 픽셀아트 4상태 버튼. position은 anchor에서 버튼 중심까지의 거리다.
+    internal static Button NewButton(string name, Transform parent, string label, Vector2 anchor, Vector2 position,
+        ButtonStyle style = ButtonStyle.Crimson)
     {
-        RectTransform rect = NewBox(name, parent, ButtonColor);
-        Round(rect);
+        RectTransform rect = NewBox(name, parent, Color.white);
         rect.GetComponent<Image>().raycastTarget = true;
         Place(rect, anchor, anchor, position - new Vector2(60, 15), position + new Vector2(60, 15));
         var text = NewText("Text", rect, 12, TextAlignmentOptions.Center);
         text.text = label;
-        text.color = Cream;
-        return rect.gameObject.AddComponent<Button>();
+        var button = rect.gameObject.AddComponent<Button>();
+        StyleButton(button, style);
+        return button;
     }
 
     // 화면 전체를 덮는 검은 페이드 덮개. 다른 UI 위에 그려지도록 마지막에 만든다.

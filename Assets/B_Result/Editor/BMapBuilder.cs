@@ -20,6 +20,11 @@ public static class BMapBuilder
         if (!Application.isBatchMode && System.IO.File.Exists(MapPath) && !EditorUtility.DisplayDialog("B 지도 프리팹 생성",
                 "지도 프리팹을 새로 만들어 덮어쓴다. 프리팹에 직접 넣은 배경과 장소 그림은 사라진다.", "덮어쓰기", "취소")) return;
 
+        BuildNow();
+    }
+
+    internal static void BuildNow()
+    {
         Save(BuildBuilding());
         Save(BuildMap());
         AssetDatabase.SaveAssets();
@@ -37,6 +42,13 @@ public static class BMapBuilder
         building.button = root.gameObject.AddComponent<Button>();
         building.button.transition = Selectable.Transition.None; // 흑백 카드와 도장으로 상태를 보여준다.
         building.emptyDoneColor = new Color(0.7f, 0.7f, 0.7f);
+
+        RectTransform shadow = NewBox("Shadow", root, new Color(1f, 1f, 1f, 0.38f));
+        shadow.GetComponent<Image>().sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/UI/fx_shadow.png");
+        shadow.anchorMin = shadow.anchorMax = shadow.pivot = new Vector2(0.5f, 0.5f);
+        shadow.sizeDelta = new Vector2(60, 12);
+        shadow.anchoredPosition = new Vector2(0, 3);
+        building.shadow = shadow;
 
         RectTransform picture = NewBox("Picture", root, Color.white);
         picture.sizeDelta = root.sizeDelta;
@@ -56,14 +68,13 @@ public static class BMapBuilder
         stamp.anchoredPosition = Vector2.zero;
         building.stamp = stamp.gameObject;
 
-        RectTransform tag = NewBox("NameTag", root, Cream);
-        tag.GetComponent<Image>().sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/bubble.png");
-        tag.GetComponent<Image>().type = Image.Type.Sliced;
+        RectTransform tag = NewBox("NameTag", root, Color.white);
+        Skin(tag, "plate_tag");
         tag.anchorMin = tag.anchorMax = new Vector2(0.5f, 0);
         tag.pivot = new Vector2(0.5f, 1);
         tag.anchoredPosition = new Vector2(0, -2);
         var layout = tag.gameObject.AddComponent<HorizontalLayoutGroup>();
-        layout.padding = new RectOffset(8, 8, 3, 3);
+        layout.padding = new RectOffset(8, 8, 3, 4);
         layout.childControlWidth = layout.childControlHeight = true;
         var fitter = tag.gameObject.AddComponent<ContentSizeFitter>();
         fitter.horizontalFit = fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -89,7 +100,7 @@ public static class BMapBuilder
         };
         map.places = new List<MapView.Place>
         {
-            Pin("home", 119, 253), Pin("car", 261, 68), Pin("office", 501, 170)
+            Pin("home", 122, 218), Pin("car", 376, 74), Pin("office", 518, 152)
         };
         return root.gameObject;
     }

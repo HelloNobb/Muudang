@@ -50,6 +50,11 @@ public static class BTitleBuilder
                 "Title 씬을 새로 만들어 덮어쓴다. 손으로 고친 내용은 사라진다.", "덮어쓰기", "취소")) return;
         if (!Application.isBatchMode && !UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
+        BuildNow();
+    }
+
+    internal static void BuildNow()
+    {
         Transform canvas = BSceneBuilder.NewScene();
         TitleScreen title = BuildTitle(canvas);
         title.intro = BuildIntro(canvas);
@@ -92,8 +97,8 @@ public static class BTitleBuilder
 
         title.logo = NewPicture("Logo", root, "Title/title_logo", new Vector2(20, -30)); // 로고를 바꾸려면 같은 이름의 320×150 그림으로 덮어쓴다.
 
-        title.startButton = NewRoundButton("StartButton", root, "새 게임", new Vector2(0, 1), new Vector2(180, -212), Yellow);
-        title.quitButton = NewRoundButton("QuitButton", root, "끝내기", new Vector2(0, 1), new Vector2(180, -248), Cream);
+        title.startButton = BSceneBuilder.NewButton("StartButton", root, "새 게임", new Vector2(0, 1), new Vector2(180, -212), ButtonStyle.Primary);
+        title.quitButton = BSceneBuilder.NewButton("QuitButton", root, "끝내기", new Vector2(0, 1), new Vector2(180, -248), ButtonStyle.Secondary);
         AddHover(title.startButton, AddPaw(title.startButton), house, lanternLeft, lanternRight); // 새 게임에 마우스를 올리면 점집이 환해진다.
         AddHover(title.quitButton, AddPaw(title.quitButton));
         return title;
@@ -177,7 +182,7 @@ public static class BTitleBuilder
     }
 
     // 발끝이 길 위(위에서 334픽셀)에 닿는다. 처음에는 새 게임 버튼 아래에서 출발한다.
-    static void AddCat(Transform parent)
+    internal static TitleCat AddCat(Transform parent)
     {
         RectTransform root = NewRect("Cat", parent);
         root.anchorMin = root.anchorMax = Vector2.zero;
@@ -199,6 +204,7 @@ public static class BTitleBuilder
         }
         shadow.anchoredPosition = new Vector2(0, -1);
         body.anchoredPosition = new Vector2(0, -2); // 칸 아래쪽 두 줄은 윤곽선과 여백이다.
+        return cat;
     }
 
     // 점집 간판 글씨. 시작화면과 엔딩의 배경 그림에는 빈 간판만 있다.
@@ -241,9 +247,8 @@ public static class BTitleBuilder
         logo.gameObject.SetActive(false);
         intro.logo = logo.gameObject;
 
-        intro.skipButton = NewRoundButton("SkipButton", root, "건너뛰기", new Vector2(1, 0), new Vector2(-52, 24), Ink);
-        intro.skipButton.GetComponentInChildren<TMP_Text>().color = Cream; // 말풍선과 헷갈리지 않게 반전한다.
-        ((RectTransform)intro.skipButton.transform).sizeDelta = new Vector2(64, 20);
+        intro.skipButton = BSceneBuilder.NewButton("SkipButton", root, "건너뛰기", new Vector2(1, 0), new Vector2(-52, 24), ButtonStyle.Dark);
+        ((RectTransform)intro.skipButton.transform).sizeDelta = new Vector2(68, 22);
 
         intro.popSound = root.gameObject.AddComponent<AudioSource>();
         intro.popSound.playOnAwake = false;
@@ -254,14 +259,14 @@ public static class BTitleBuilder
     // 글 길이에 맞게 늘어나는 말풍선. 오른쪽 아래 것은 건너뛰기 버튼 왼쪽에 놓는다.
     static void AddCaption(Transform panel, string text, Corner corner)
     {
-        RectTransform box = NewBox("Caption", panel, Cream);
-        Round(box);
+        RectTransform box = NewBox("Caption", panel, Color.white);
+        Skin(box, "plate_tag");
         bool right = corner != Corner.BottomLeft, top = corner == Corner.TopRight;
         box.anchorMin = box.anchorMax = box.pivot = new Vector2(right ? 1 : 0, top ? 1 : 0);
-        box.anchoredPosition = top ? new Vector2(-10, -10) : right ? new Vector2(-84, 10) : new Vector2(10, 10);
+        box.anchoredPosition = top ? new Vector2(-10, -10) : right ? new Vector2(-88, 10) : new Vector2(10, 10);
 
         var layout = box.gameObject.AddComponent<HorizontalLayoutGroup>();
-        layout.padding = new RectOffset(8, 8, 3, 3);
+        layout.padding = new RectOffset(8, 8, 4, 4);
         layout.childControlWidth = layout.childControlHeight = true;
         var fitter = box.gameObject.AddComponent<ContentSizeFitter>();
         fitter.horizontalFit = fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -281,13 +286,6 @@ public static class BTitleBuilder
         rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
         rect.anchoredPosition = position;
         return rect;
-    }
-
-    static Button NewRoundButton(string name, Transform parent, string label, Vector2 anchor, Vector2 position, Color color)
-    {
-        Button button = BSceneBuilder.NewButton(name, parent, label, anchor, position);
-        button.GetComponent<Image>().color = color;
-        return button;
     }
 
     // 게임이 시작화면부터 켜지게 맨 앞에 넣는다. 다른 씬의 순서는 그대로 둔다.

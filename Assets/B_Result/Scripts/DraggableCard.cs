@@ -23,6 +23,27 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
     CardSlot slot;
     RectTransform dragLayer;
     bool dragging;
+    bool hovered;
+    float popTimer;
+
+    void Update()
+    {
+        float targetScale = dragging ? 1.06f : hovered ? 1.04f : 1f;
+        if (popTimer > 0f)
+        {
+            popTimer = Mathf.Max(0f, popTimer - Time.deltaTime);
+            float t = popTimer / 0.16f;
+            float pop = 1f + 0.14f * Mathf.Sin(t * Mathf.PI);
+            transform.localScale = Vector3.one * pop;
+            return;
+        }
+        float current = transform.localScale.x;
+        if (!Mathf.Approximately(current, targetScale))
+        {
+            float next = Mathf.MoveTowards(current, targetScale, Time.deltaTime * 6f);
+            transform.localScale = Vector3.one * next;
+        }
+    }
 
     // 카드 내용을 채운다. 이때의 부모를 돌아갈 목록으로 기억한다.
     public void Bind(SceneCardData data, Sprite picture)
@@ -41,7 +62,8 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         dragging = true;
         Unhovered?.Invoke(this);
         LeaveSlot();
-        dragLayer = (RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform;
+        var stage = GetComponentInParent<PixelStage>();
+        dragLayer = (RectTransform)(stage != null ? stage.transform : GetComponentInParent<Canvas>().rootCanvas.transform);
         transform.SetParent(dragLayer, true); // 다른 UI 위에 그려지게 한다.
         GetComponent<CanvasGroup>().blocksRaycasts = false; // 아래에 있는 슬롯이 드롭을 받게 한다.
         OnDrag(eventData);
@@ -71,17 +93,22 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
 
     public void OnPointerEnter(PointerEventData eventData)
     {
+        hovered = true;
         if (!dragging) Hovered?.Invoke(this);
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
+        hovered = false;
         Unhovered?.Invoke(this);
     }
 
     void OnDisable()
     {
         dragging = false;
+        hovered = false;
+        popTimer = 0f;
+        transform.localScale = Vector3.one;
         Unhovered?.Invoke(this);
     }
 
@@ -93,6 +120,7 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         var rect = (RectTransform)transform;
         rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
         rect.anchoredPosition = Vector2.zero;
+        popTimer = 0.16f;
     }
 
     // 슬롯에서 빠져 카드 목록으로 돌아간다.

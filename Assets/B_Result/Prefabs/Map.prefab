@@ -96,15 +96,15 @@ MonoBehaviour:
   - locationId: home
     colorSprite: {fileID: 21300000, guid: 3cdd39233f79e42d08c676f8b041a3f2, type: 3}
     graySprite: {fileID: 0}
-    position: {x: 119, y: 253}
+    position: {x: 122, y: 218}
   - locationId: car
     colorSprite: {fileID: 21300000, guid: 3edb79a89ac9649589135c88da0b9ed0, type: 3}
     graySprite: {fileID: 0}
-    position: {x: 261, y: 68}
+    position: {x: 376, y: 74}
   - locationId: office
     colorSprite: {fileID: 21300000, guid: cd8eb1c2512ff4715925914a56dc09c5, type: 3}
     graySprite: {fileID: 0}
-    position: {x: 501, y: 170}
+    position: {x: 518, y: 152}
 --- !u!1 &5877344566297049173
 GameObject:
   m_ObjectHideFlags: 0

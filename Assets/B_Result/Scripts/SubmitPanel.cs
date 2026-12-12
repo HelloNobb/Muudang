@@ -28,12 +28,18 @@ public class SubmitPanel : MonoBehaviour
     // 제출한 카드. VerdictPanel이 읽는다.
     public List<SceneCardData> Submitted { get; } = new List<SceneCardData>();
 
-    static readonly Color HoverFrameColor = new Color32(255, 246, 230, 255);
     static readonly Color HoverBgColor = new Color32(40, 36, 52, 248);
     static readonly Color HoverTitleColor = new Color32(255, 211, 122, 255);
     static readonly Color HoverBodyColor = new Color32(255, 246, 230, 255);
 
     RectTransform hoverBox;
+    CanvasGroup hoverGroup;
+    Vector2 hoverTargetPos;
+    float hoverAnimT = 1f;
+    CanvasGroup detailGroup;
+    RectTransform detailRect;
+    Vector2 detailBasePos;
+    float detailAnimT = 1f;
     TMP_Text hoverTitle;
     TMP_Text hoverBody;
     DraggableCard hoveredCard;
@@ -42,6 +48,13 @@ public class SubmitPanel : MonoBehaviour
 
     void Start()
     {
+        if (detailRoot != null)
+        {
+            detailRect = (RectTransform)detailRoot.transform;
+            detailBasePos = detailRect.anchoredPosition;
+            detailGroup = detailRoot.GetComponent<CanvasGroup>();
+            if (detailGroup == null) detailGroup = detailRoot.AddComponent<CanvasGroup>();
+        }
         detailRoot.SetActive(false);
         confirmRoot.SetActive(false);
         SetupDetailClose();
@@ -65,6 +78,22 @@ public class SubmitPanel : MonoBehaviour
 
     void Update()
     {
+        float dt = Time.deltaTime;
+        if (hoverBox != null && hoverBox.gameObject.activeSelf && hoverAnimT < 1f)
+        {
+            hoverAnimT = Mathf.Min(1f, hoverAnimT + dt / 0.11f);
+            float eased = 1f - (1f - hoverAnimT) * (1f - hoverAnimT);
+            if (hoverGroup != null) hoverGroup.alpha = eased;
+            hoverBox.anchoredPosition = hoverTargetPos + new Vector2(0f, Mathf.Round((1f - eased) * -5f));
+        }
+        if (detailRoot != null && detailRoot.activeSelf && detailAnimT < 1f)
+        {
+            detailAnimT = Mathf.Min(1f, detailAnimT + dt / 0.12f);
+            float eased = 1f - (1f - detailAnimT) * (1f - detailAnimT);
+            if (detailGroup != null) detailGroup.alpha = eased;
+            if (detailRect != null) detailRect.anchoredPosition = detailBasePos + new Vector2(0f, Mathf.Round((1f - eased) * -6f));
+        }
+
         var keys = Keyboard.current;
         if (keys == null || !keys.escapeKey.wasPressedThisFrame) return;
         if (confirmRoot != null && confirmRoot.activeSelf) confirmRoot.SetActive(false);
@@ -139,50 +168,34 @@ public class SubmitPanel : MonoBehaviour
         hoverBox.SetParent(transform, false);
         hoverBox.anchorMin = hoverBox.anchorMax = new Vector2(0.5f, 0.5f);
         hoverBox.pivot = new Vector2(0.5f, 0f);
-        hoverBox.sizeDelta = new Vector2(196f, 0f);
+        hoverBox.sizeDelta = new Vector2(204f, 0f);
         if (confirmRoot != null) hoverBox.SetSiblingIndex(confirmRoot.transform.GetSiblingIndex());
 
-        var canvasGroup = boxGo.GetComponent<CanvasGroup>();
-        canvasGroup.blocksRaycasts = false;
-        canvasGroup.interactable = false;
+        hoverGroup = boxGo.GetComponent<CanvasGroup>();
+        hoverGroup.blocksRaycasts = false;
+        hoverGroup.interactable = false;
 
-        Sprite rounded = detailRoot != null && detailRoot.TryGetComponent(out Image detailBg) ? detailBg.sprite : null;
-        var frameImg = boxGo.GetComponent<Image>();
-        frameImg.sprite = rounded;
-        frameImg.type = rounded != null ? Image.Type.Sliced : Image.Type.Simple;
-        frameImg.color = HoverFrameColor;
-        frameImg.raycastTarget = false;
+        Sprite panelSprite = detailRoot != null && detailRoot.TryGetComponent(out Image detailBg) ? detailBg.sprite : null;
+        var bgImg = boxGo.GetComponent<Image>();
+        bgImg.sprite = panelSprite;
+        bgImg.type = panelSprite != null ? Image.Type.Sliced : Image.Type.Simple;
+        bgImg.color = panelSprite != null ? Color.white : HoverBgColor;
+        bgImg.raycastTarget = false;
 
-        var outerLayout = boxGo.GetComponent<VerticalLayoutGroup>();
-        outerLayout.padding = new RectOffset(2, 2, 2, 2);
-        outerLayout.childControlWidth = outerLayout.childControlHeight = true;
-        outerLayout.childForceExpandWidth = true;
-        outerLayout.childForceExpandHeight = false;
+        var layout = boxGo.GetComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(12, 12, 9, 9);
+        layout.spacing = 4f;
+        layout.childControlWidth = layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
 
-        var outerFitter = boxGo.GetComponent<ContentSizeFitter>();
-        outerFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-        outerFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-        var innerGo = new GameObject("Inner", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup));
-        var innerRect = (RectTransform)innerGo.transform;
-        innerRect.SetParent(hoverBox, false);
-        innerRect.sizeDelta = new Vector2(192f, 0f);
-        var innerImg = innerGo.GetComponent<Image>();
-        innerImg.sprite = rounded;
-        innerImg.type = rounded != null ? Image.Type.Sliced : Image.Type.Simple;
-        innerImg.color = HoverBgColor;
-        innerImg.raycastTarget = false;
-
-        var innerLayout = innerGo.GetComponent<VerticalLayoutGroup>();
-        innerLayout.padding = new RectOffset(8, 8, 6, 6);
-        innerLayout.spacing = 3f;
-        innerLayout.childControlWidth = innerLayout.childControlHeight = true;
-        innerLayout.childForceExpandWidth = true;
-        innerLayout.childForceExpandHeight = false;
+        var fitter = boxGo.GetComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
         TMP_FontAsset font = detailTitle != null ? detailTitle.font : null;
-        hoverTitle = CreateHoverText("Title", innerRect, font, HoverTitleColor);
-        hoverBody = CreateHoverText("Body", innerRect, font, HoverBodyColor);
+        hoverTitle = CreateHoverText("Title", hoverBox, font, HoverTitleColor);
+        hoverBody = CreateHoverText("Body", hoverBox, font, HoverBodyColor);
         hoverBox.gameObject.SetActive(false);
     }
 
@@ -191,7 +204,7 @@ public class SubmitPanel : MonoBehaviour
         var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
         var rect = (RectTransform)go.transform;
         rect.SetParent(parent, false);
-        rect.sizeDelta = new Vector2(176f, 0f);
+        rect.sizeDelta = new Vector2(180f, 0f);
         var text = go.GetComponent<TextMeshProUGUI>();
         if (font != null) text.font = font;
         text.fontSize = 12;
@@ -241,7 +254,10 @@ public class SubmitPanel : MonoBehaviour
         float y = tr.y + 6f;
         if (y + h > maxY) y = bl.y - 6f - h;
         y = Mathf.Clamp(y, minY, Mathf.Max(minY, maxY - h));
-        hoverBox.anchoredPosition = new Vector2(Mathf.Round(x), Mathf.Round(y));
+        hoverTargetPos = new Vector2(Mathf.Round(x), Mathf.Round(y));
+        hoverAnimT = 0f;
+        if (hoverGroup != null) hoverGroup.alpha = 0f;
+        hoverBox.anchoredPosition = hoverTargetPos + new Vector2(0f, -5f);
     }
 
     void ShowDetail(DraggableCard card)
@@ -258,6 +274,9 @@ public class SubmitPanel : MonoBehaviour
         detailImage.sprite = card.image.sprite;
         detailImage.color = detailImage.sprite != null ? Color.white : emptyImageColor;
         if (detailImage.sprite != null) detailImage.SetNativeSize();
+        detailAnimT = 0f;
+        if (detailGroup != null) detailGroup.alpha = 0f;
+        if (detailRect != null) detailRect.anchoredPosition = detailBasePos + new Vector2(0f, -6f);
         detailRoot.SetActive(true);
     }
 
