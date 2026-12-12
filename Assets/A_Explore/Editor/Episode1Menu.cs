@@ -36,7 +36,7 @@ public static class Episode1Menu
 
     // 장소·소품·카드·에피소드 에셋을 만들고 서로 연결한다. Sprite 필드는 건드리지 않는다.
     [MenuItem("Tools/Jam/Create Episode1")]
-    static void CreateEpisode1()
+    public static void CreateEpisode1()
     {
         Directory.CreateDirectory(Folder);
         AssetDatabase.Refresh();
@@ -78,7 +78,14 @@ public static class Episode1Menu
         episode.clientName = "의뢰인"; // TODO(기획): 이름 미정
         episode.birthDate = "1992년 3월 14일"; // TODO(기획): 임시
         episode.question = Question;
-        episode.requestLines = new List<string> { "의뢰인: " + Question }; // TODO(기획): 의뢰 대사
+        episode.requestLines = new List<string> // TODO(기획): 의뢰 대사
+        {
+            "무당: 어서 오시게. 신령님 앞이니 편히 말해 보게.",
+            "의뢰인: 남편이 2주 전부터 밤마다 야근이라며 늦게 들어와요.",
+            "의뢰인: 어제는 통장에서 '김서연'이란 여자한테 80만 원을 보냈더라고요.",
+            "의뢰인: 신령님, 제 남편... 바람피우는 걸까요?",
+            "무당: 흠… 신령님께 여쭤볼 테니 잠자코 기다려 보게.",
+        };
         episode.locations = locations;
         episode.timeLimitSeconds = 90f;
         episode.requiredEvidence = new List<SceneCardData>();

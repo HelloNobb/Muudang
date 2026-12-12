@@ -1,12 +1,14 @@
 using System.Collections;
 using System.Linq;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using static SmokeTestRunner;
 
-// Hub 씬을 단독 실행해 손님 줄, 의뢰받기, 손님 입장, Request 이동을 자동 점검한다.
+// Hub 씬을 단독 실행해 손님 줄, 의뢰받기, 손님 입장, 비주얼노벨 대화, 질문, Explore 이동을 자동 점검한다.
 public static class HubSmokeTest
 {
     const float WalkTimeoutSeconds = 10f;
@@ -41,9 +43,37 @@ public static class HubSmokeTest
         while (front.anchoredPosition == start && Time.realtimeSinceStartup < moveDeadline) yield return null;
         Expect(front.anchoredPosition != start, $"의뢰받기 → 손님이 걷기 시작 {start}→{front.anchoredPosition}");
 
+        var dialogue = Object.FindFirstObjectByType<VisualNovelDialogue>(FindObjectsInactive.Include);
         float deadline = Time.realtimeSinceStartup + WalkTimeoutSeconds;
-        while (SceneManager.GetActiveScene().name != "Request" && Time.realtimeSinceStartup < deadline) yield return null;
-        Expect(SceneManager.GetActiveScene().name == "Request", "손님이 방석에 도착 → Request 씬 로드");
+        while (!dialogue.gameObject.activeSelf && Time.realtimeSinceStartup < deadline) yield return null;
+        Expect(dialogue.gameObject.activeSelf, "손님이 방석에 도착 → 의뢰 대화 시작");
+
+        var body = dialogue.transform.Find("Box/Body").GetComponent<TMP_Text>();
+        var left = dialogue.transform.Find("LeftPortrait").GetComponent<Image>();
+        var right = dialogue.transform.Find("RightPortrait").GetComponent<Image>();
+        Expect(body.maxVisibleCharacters < body.text.Length, $"타이핑 중: {body.maxVisibleCharacters}/{body.text.Length}자");
+        Expect(right.enabled && right.color == Color.white, "첫 줄 무당 → 오른쪽 초상화");
+
+        Click(dialogue.gameObject); // 타이핑 건너뛰기
+        Expect(body.maxVisibleCharacters == body.text.Length, "클릭 → 줄 전체 표시");
+        Click(dialogue.gameObject); // 다음 줄(의뢰인)
+        Expect(left.enabled && left.color == Color.white && right.color != Color.white, "의뢰인 → 왼쪽 초상화 밝게, 무당 어둡게");
+
+        var question = GameObject.Find("Canvas").transform.Find("Question").gameObject;
+        for (int i = 0; i < 20 && !question.activeSelf; i++) Click(dialogue.gameObject);
+        Expect(question.activeSelf && !dialogue.gameObject.activeSelf, "대사 끝 → 질문 표시");
+
+        state.SpiritCurrent = 1;
+        question.transform.Find("MapButton").GetComponent<Button>().onClick.Invoke();
+        deadline = Time.realtimeSinceStartup + WalkTimeoutSeconds;
+        while (SceneManager.GetActiveScene().name != "Explore" && Time.realtimeSinceStartup < deadline) yield return null;
+        Expect(SceneManager.GetActiveScene().name == "Explore" && state.SpiritCurrent == state.SpiritMax, "지도 펼치기 → 에피소드 시작, Explore 씬 로드");
+    }
+
+    // 화면을 마우스로 한 번 클릭한 것처럼 클릭 이벤트를 보낸다.
+    static void Click(GameObject target)
+    {
+        ExecuteEvents.Execute(target, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler);
     }
 
     // 줄 선 손님 이미지를 모두 찾는다.

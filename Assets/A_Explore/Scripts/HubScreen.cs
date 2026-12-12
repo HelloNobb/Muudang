@@ -2,7 +2,8 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 점집 화면: 평판에 비례해 손님을 줄 세우고, 의뢰받기를 누르면 맨 앞 손님이 방석까지 걸어온 뒤 Request로 간다.
+// 점집 화면: 평판에 비례해 손님을 줄 세우고, 의뢰받기를 누르면 맨 앞 손님이 방석까지 걸어와
+// 비주얼노벨식으로 의뢰를 듣는다. 질문을 보여 준 뒤 지도 펼치기로 Explore에 간다.
 public class HubScreen : MonoBehaviour
 {
     [SerializeField] GameState gameStatePrefab;
@@ -23,6 +24,12 @@ public class HubScreen : MonoBehaviour
     [SerializeField] RectTransform cushion;
     [SerializeField] Vector2 seatOffset = new Vector2(0, 16); // 방석 기준 손님이 멈출 위치
     [SerializeField] float walkSpeed = 90f;                   // 초당 기준 픽셀
+
+    [Header("의뢰 듣기")]
+    [SerializeField] VisualNovelDialogue dialogue;
+    [SerializeField] GameObject questionRoot; // 질문과 지도 펼치기 버튼을 함께 담는다
+    [SerializeField] TMP_Text questionText;
+    [SerializeField] Button mapButton;
 
     RectTransform frontCustomer;
     Vector2 walkPosition;
@@ -53,9 +60,12 @@ public class HubScreen : MonoBehaviour
         queueText.text = $"줄 선 손님 {count}명";
         requestButton.interactable = count > 0;
         requestButton.onClick.AddListener(StartWalking);
+        mapButton.onClick.AddListener(OpenMap);
+        dialogue.gameObject.SetActive(false);
+        questionRoot.SetActive(false);
     }
 
-    // 맨 앞 손님을 방석 쪽으로 걷게 하고, 도착하면 Request로 보낸다.
+    // 맨 앞 손님을 방석 쪽으로 걷게 하고, 도착하면 의뢰 대사를 시작한다.
     void Update()
     {
         if (!walking) return;
@@ -64,7 +74,8 @@ public class HubScreen : MonoBehaviour
         frontCustomer.anchoredPosition = new Vector2(Mathf.Round(walkPosition.x), Mathf.Round(walkPosition.y));
         if (walkPosition != seat) return;
         walking = false;
-        GameFlow.GoTo(Phase.Request);
+        requestButton.gameObject.SetActive(false);
+        dialogue.Play(GameState.Instance.CurrentEpisode.requestLines, ShowQuestion);
     }
 
     // 의뢰받기를 한 번만 받는다.
@@ -73,5 +84,19 @@ public class HubScreen : MonoBehaviour
         requestButton.interactable = false;
         walkPosition = frontCustomer.anchoredPosition;
         walking = true;
+    }
+
+    // 의뢰 대사가 끝나면 질문을 크게 보여 준다.
+    void ShowQuestion()
+    {
+        questionText.text = GameState.Instance.CurrentEpisode.question;
+        questionRoot.SetActive(true);
+    }
+
+    // 에피소드를 새로 시작해 카드·영적능력을 초기화하고 지도로 간다.
+    void OpenMap()
+    {
+        GameState.Instance.StartEpisode(GameState.Instance.CurrentEpisode);
+        GameFlow.GoTo(Phase.Explore);
     }
 }
