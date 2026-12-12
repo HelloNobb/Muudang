@@ -77,6 +77,7 @@ public static class HubSceneBuilder
             ("note", note),
             ("noteText", noteText),
             ("ghost", ghost));
+        WireSprites(screen, "clientWalkBackFrames", MiniArtFolder, "client_walk_back_");
 
         EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), ScenePath);
         Debug.Log("Hub 씬 생성 완료");

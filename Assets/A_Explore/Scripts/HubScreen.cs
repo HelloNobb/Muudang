@@ -26,6 +26,8 @@ public class HubScreen : MonoBehaviour
     [SerializeField] RectTransform cushion;
     [SerializeField] Vector2 seatOffset = new Vector2(0, 16); // 방석 기준 손님이 멈출 위치
     [SerializeField] float walkSpeed = 90f;                   // 초당 기준 픽셀
+    [SerializeField] Sprite[] clientWalkBackFrames;           // 방석까지 걸어갈 때 뒷모습. 0번은 멈춰 선 모습
+    [SerializeField] float walkFramesPerSecond = 8f;
 
     [Header("의뢰 듣기(무당 시점)")]
     [SerializeField] GameObject requestView;
@@ -47,7 +49,7 @@ public class HubScreen : MonoBehaviour
     [SerializeField] float afterSuckSeconds = 0.6f;
     [SerializeField] float finalFadeSeconds = 1.5f;
 
-    RectTransform frontCustomer;
+    Image frontCustomer;
 
     // Boot를 거치지 않고 실행했으면 GameState를 만든다.
     void Awake()
@@ -68,7 +70,7 @@ public class HubScreen : MonoBehaviour
                 customer.SetNativeSize();
             }
             customer.rectTransform.anchoredPosition = queueFront + queueSpacing * i;
-            if (i == 0) frontCustomer = customer.rectTransform;
+            if (i == 0) frontCustomer = customer;
         }
 
         queueText.text = $"줄 선 손님 {count}명";
@@ -108,17 +110,21 @@ public class HubScreen : MonoBehaviour
         GameFlow.GoTo(Phase.Explore);
     }
 
-    // 맨 앞 손님을 방석까지 정수 픽셀 단위로 걷게 한다.
+    // 맨 앞 손님을 뒷모습 걷기 프레임을 넘기며 방석까지 정수 픽셀 단위로 걷게 한다.
     IEnumerator WalkToCushion()
     {
+        RectTransform rect = frontCustomer.rectTransform;
         Vector2 seat = cushion.anchoredPosition + seatOffset;
-        Vector2 position = frontCustomer.anchoredPosition;
-        while (position != seat)
+        Vector2 position = rect.anchoredPosition;
+        bool animate = clientWalkBackFrames != null && clientWalkBackFrames.Length > 0; // 빌더로 연결하기 전 씬에서는 비어 있다
+        for (float time = 0f; position != seat; time += Time.deltaTime)
         {
             position = Vector2.MoveTowards(position, seat, walkSpeed * Time.deltaTime);
-            frontCustomer.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
+            rect.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
+            if (animate) frontCustomer.sprite = clientWalkBackFrames[(int)(time * walkFramesPerSecond) % clientWalkBackFrames.Length];
             yield return null;
         }
+        if (animate) frontCustomer.sprite = clientWalkBackFrames[0];
     }
 
     // 원본 픽셀 크기를 유지한 채 쪽지가 아래에서 올라온다.

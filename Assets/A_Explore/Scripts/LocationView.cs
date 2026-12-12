@@ -47,6 +47,10 @@ public class LocationView : MonoBehaviour
     [SerializeField] float reach = 40f;
     [SerializeField] float senseRadius = 88f;
     [SerializeField] int linkDiscount = 10; // TODO(기획) 관련 흔적까지 확인한 기억의 비용 절감
+    [SerializeField] Image ghostBody;
+    [SerializeField] Sprite[] ghostFlyFrames; // 아래, 오른아래, 오른, 오른위, 위 순서로 방향마다 프레임을 이어 붙인다. 왼쪽은 좌우 반전
+    [SerializeField] int ghostFramesPerDirection = 4;
+    [SerializeField] float ghostFramesPerSecond = 8f;
 
     [Header("관찰과 기억")]
     [SerializeField] GameObject cardPopup;
@@ -109,6 +113,9 @@ public class LocationView : MonoBehaviour
     Vector2 popupBoxBasePos;
     float popupOpenT;
     float shakeTime;
+    int ghostDirection;
+    bool ghostMoving;
+    float ghostAnimationTime;
     float worldShakeTime;
     float worldShakeStrength;
     Vector2 panOffset;
@@ -146,7 +153,7 @@ public class LocationView : MonoBehaviour
             tooltipPlate = tooltipText.transform.parent.gameObject;
 
         Transform worldRoot = world != null ? (Transform)world : transform;
-        if (world != null) world.localScale = Vector3.one * 1.045f;
+        if (world != null) world.localScale = Vector3.one;
 
         if (ambience == null)
         {
@@ -313,26 +320,26 @@ public class LocationView : MonoBehaviour
         closeBtn.transition = Selectable.Transition.None;
         closeBtn.onClick.AddListener(ClosePopup);
 
-        // 위·아래 레터박스 바
+        // 위·아래 레터박스 바 (640×360 기준 24px 정수 높이)
         letterboxTop = CreateRect("LetterboxTop", root, new Color32(14, 10, 22, 255));
         letterboxTop.anchorMin = new Vector2(0f, 1f);
         letterboxTop.anchorMax = new Vector2(1f, 1f);
         letterboxTop.pivot = new Vector2(0.5f, 1f);
-        letterboxTop.sizeDelta = new Vector2(0f, 28f);
+        letterboxTop.sizeDelta = new Vector2(0f, 24f);
         letterboxTop.anchoredPosition = Vector2.zero;
 
         letterboxBottom = CreateRect("LetterboxBottom", root, new Color32(14, 10, 22, 255));
         letterboxBottom.anchorMin = new Vector2(0f, 0f);
         letterboxBottom.anchorMax = new Vector2(1f, 0f);
         letterboxBottom.pivot = new Vector2(0.5f, 0f);
-        letterboxBottom.sizeDelta = new Vector2(0f, 28f);
+        letterboxBottom.sizeDelta = new Vector2(0f, 24f);
         letterboxBottom.anchoredPosition = Vector2.zero;
 
-        // 2배 정수 확대(320×240) 기억 일러스트 + 금테 액자
+        // 원본 1× 정수 배율(160×120) 기억 일러스트 + 금테 액자 (자막과 겹치지 않는 상단 중앙 배치)
         var frameRect = CreateRect("CinemaFrame", root, Color.white);
         frameRect.anchorMin = frameRect.anchorMax = new Vector2(0.5f, 0.5f);
-        frameRect.sizeDelta = new Vector2(328f, 248f);
-        frameRect.anchoredPosition = new Vector2(0f, 24f);
+        frameRect.sizeDelta = new Vector2(166f, 126f);
+        frameRect.anchoredPosition = new Vector2(0f, 32f);
         var frameImg = frameRect.GetComponent<Image>();
         if (windowFrameSprite != null)
         {
@@ -343,22 +350,22 @@ public class LocationView : MonoBehaviour
 
         var maskRect = CreateRect("CinemaMask", root, new Color(0.18f, 0.14f, 0.25f, 1f));
         maskRect.anchorMin = maskRect.anchorMax = new Vector2(0.5f, 0.5f);
-        maskRect.sizeDelta = new Vector2(320f, 240f);
-        maskRect.anchoredPosition = new Vector2(0f, 24f);
+        maskRect.sizeDelta = new Vector2(160f, 120f);
+        maskRect.anchoredPosition = new Vector2(0f, 32f);
         maskRect.gameObject.AddComponent<RectMask2D>();
 
         var imgRect = CreateRect("CinemaImage", maskRect, Color.white);
         imgRect.anchorMin = imgRect.anchorMax = new Vector2(0.5f, 0.5f);
-        imgRect.sizeDelta = new Vector2(320f, 240f);
+        imgRect.sizeDelta = new Vector2(160f, 120f);
+        imgRect.anchoredPosition = Vector2.zero;
         cinemaImage = imgRect.GetComponent<Image>();
-        cinemaImage.preserveAspect = true;
 
-        // 영화 자막 스타일 하단 패널
+        // 영화 자막 스타일 하단 패널 (프레임 하단 y=-31 아래 31px 여백 확보: y=-142..-62)
         var subRect = CreateRect("Subtitle", root, new Color(1f, 1f, 1f, 0.94f));
         subRect.anchorMin = subRect.anchorMax = new Vector2(0.5f, 0f);
         subRect.pivot = new Vector2(0.5f, 0f);
-        subRect.sizeDelta = new Vector2(540f, 66f);
-        subRect.anchoredPosition = new Vector2(0f, 32f);
+        subRect.sizeDelta = new Vector2(460f, 80f);
+        subRect.anchoredPosition = new Vector2(0f, 38f);
         var subImg = subRect.GetComponent<Image>();
         if (plateDarkSprite != null)
         {
@@ -543,15 +550,16 @@ public class LocationView : MonoBehaviour
     }
 
     Vector2 TargetPanOffset() => new Vector2(
-        Mathf.Clamp(-position.x * 0.036f, -11f, 11f),
-        Mathf.Clamp(-position.y * 0.036f, -6f, 6f));
+        Mathf.Clamp(-position.x * 0.025f, -6f, 6f),
+        Mathf.Clamp(-position.y * 0.025f, -4f, 4f));
 
     void ApplyWorldTransform(Vector2 shakeDelta)
     {
+        // 방 본체는 1× 정수 픽셀을 유지하고(미세 흔들림만 적용), 환경 레이어(빛줄기·먼지)만 패럴랙스 시차를 준다.
         if (world != null)
-            world.anchoredPosition = new Vector2(Mathf.Round(panOffset.x + shakeDelta.x), Mathf.Round(panOffset.y + shakeDelta.y));
+            world.anchoredPosition = new Vector2(Mathf.Round(shakeDelta.x), Mathf.Round(shakeDelta.y));
         if (ambienceRect != null)
-            ambienceRect.anchoredPosition = new Vector2(Mathf.Round(panOffset.x * 0.35f), Mathf.Round(panOffset.y * 0.35f));
+            ambienceRect.anchoredPosition = new Vector2(Mathf.Round(panOffset.x), Mathf.Round(panOffset.y));
     }
 
     void SpawnClickRing(Vector2 pos)
@@ -600,7 +608,7 @@ public class LocationView : MonoBehaviour
                 cinemaT = Mathf.Min(1f, cinemaT + dt / 0.18f);
                 float eased = 1f - (1f - cinemaT) * (1f - cinemaT);
                 if (memoryCinemaGroup != null) memoryCinemaGroup.alpha = eased;
-                float barH = Mathf.Round(Mathf.Lerp(0f, 28f, eased));
+                float barH = Mathf.Round(Mathf.Lerp(0f, 24f, eased));
                 if (letterboxTop != null) letterboxTop.sizeDelta = new Vector2(0f, barH);
                 if (letterboxBottom != null) letterboxBottom.sizeDelta = new Vector2(0f, barH);
             }
@@ -736,6 +744,8 @@ public class LocationView : MonoBehaviour
     {
         float dt = Time.deltaTime;
         UpdateEffects(dt);
+        AnimateGhost();
+        ghostMoving = false;
 
         var keys = Keyboard.current;
         bool interact = keys != null && (keys.eKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame);
@@ -826,6 +836,10 @@ public class LocationView : MonoBehaviour
             position = ClampGhostPos(position + delta);
             ghost.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
             if (Mathf.Abs(delta.x) > 0.01f) ghost.localScale = new Vector3(Mathf.Sign(delta.x), 1f, 1f);
+            ghostMoving = true;
+            bool vertical = Mathf.Abs(delta.y) > Mathf.Abs(delta.x) * 0.41f;   // 22.5도 기준으로 8방향을 가른다
+            bool horizontal = Mathf.Abs(delta.x) > Mathf.Abs(delta.y) * 0.41f;
+            ghostDirection = !vertical ? 2 : delta.y < 0 ? (horizontal ? 1 : 0) : (horizontal ? 3 : 4);
             RefreshTarget();
         }
 
@@ -1092,12 +1106,17 @@ public class LocationView : MonoBehaviour
         actionText.text = "[E] 닫기";
         UpdateChoiceBar(null);
 
-        // 시네마틱 기억 컷신 (레터박스 + 2배 확대 320×240 + 자막 + 신규 해금 시 시안 플래시·Bloom 펄스)
+        // 시네마틱 기억 컷신 (레터박스 + 원본 1× 160×120 금테 액자 + 자막 + 신규 해금 시 시안 플래시·Bloom 펄스)
         if (memoryCinema != null)
         {
             inMemoryCinema = true;
             cinemaT = 0f;
-            if (cinemaImage != null && image != null) cinemaImage.sprite = image;
+            if (cinemaImage != null && image != null)
+            {
+                cinemaImage.sprite = image;
+                cinemaImage.SetNativeSize();
+                cinemaImage.rectTransform.anchoredPosition = Vector2.zero;
+            }
             if (cinemaTitle != null) cinemaTitle.text = $"<color=#FFE2A1>기억</color>   {card.title}";
             if (cinemaBody != null) cinemaBody.text = card.description;
             if (popupBoxGroup != null) popupBoxGroup.alpha = 0f;
@@ -1124,5 +1143,14 @@ public class LocationView : MonoBehaviour
         if (!seen.Contains("desk_drawer")) return "복사한 명함 뒤에 적힌 쪽지. 사무실 서류함 아래 칸이라고 했다.";
         if (!seen.Contains("coat_pocket")) return "남편이 사무실에 두고 간 겉옷도 살펴보자.";
         return "관찰한 물건에서 기억을 볼 수 있다. 제출은 세 장까지.";
+    }
+
+    // 지난 프레임에 움직였으면 바라보는 방향의 비행 프레임을 넘기고, 멈췄으면 그 방향 첫 프레임에 선다.
+    void AnimateGhost()
+    {
+        if (ghostBody == null || ghostFlyFrames == null || ghostFlyFrames.Length < ghostFramesPerDirection * 5) return; // 빌더로 연결하기 전 씬에서는 비어 있다
+        ghostAnimationTime = ghostMoving ? ghostAnimationTime + Time.deltaTime : 0f;
+        int frame = (int)(ghostAnimationTime * ghostFramesPerSecond) % ghostFramesPerDirection;
+        ghostBody.sprite = ghostFlyFrames[ghostDirection * ghostFramesPerDirection + frame];
     }
 }

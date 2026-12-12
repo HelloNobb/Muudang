@@ -15,6 +15,7 @@ public static class ExploreSceneBuilder
     internal const string PrefabFolder = "Assets/A_Explore/Prefab";
     internal const string GameStatePrefabPath = PrefabFolder + "/GameState.prefab";
     internal const string HudPrefabPath = "Assets/B_Result/Prefabs/Hud.prefab";
+    internal const string MiniArtFolder = "Assets/A_Explore/Art/Mini";
 
     static readonly Color Background = new Color(0.2f, 0.18f, 0.25f);
     static readonly Color WarningColor = new Color(1f, 0.35f, 0.3f);
@@ -80,7 +81,7 @@ public static class ExploreSceneBuilder
 
         RectTransform world = NewRect("World", root);
         Place(world, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        world.localScale = Vector3.one * 1.045f;
+        world.localScale = Vector3.one;
 
         RectTransform roomBgRect = NewBox("RoomBg", world, Color.white);
         Place(roomBgRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -92,9 +93,9 @@ public static class ExploreSceneBuilder
         var exit = Plate("Exit", world, new Vector2(0, -142), new Vector2(88, 18), 0.72f);
 
         var ghost = NewRect("Ghost", world);
-        ghost.sizeDelta = new Vector2(40, 48);
+        ghost.sizeDelta = new Vector2(44, 52); // 비행 프레임 크기
         var body = NewBox("Body", ghost, Color.white).GetComponent<Image>();
-        body.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/A_Explore/Art/Hub/ghost.png");
+        body.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(MiniArtFolder + "/ghost_fly_0_0.png");
         body.SetNativeSize();
         body.gameObject.AddComponent<FloatBob>();
 
@@ -148,7 +149,9 @@ public static class ExploreSceneBuilder
             ("windowFrameSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/window_frame.png")),
             ("choiceNormalSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/btn_dark_normal.png")),
             ("choiceSelectedSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/btn_primary_normal.png")),
-            ("plateDarkSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/plate_dark.png")));
+            ("plateDarkSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/plate_dark.png")),
+            ("ghostBody", body));
+        WireSprites(view, "ghostFlyFrames", MiniArtFolder, "ghost_fly_");
         return view;
     }
 
@@ -234,6 +237,19 @@ public static class ExploreSceneBuilder
     {
         var serialized = new SerializedObject(target);
         foreach (var (field, value) in values) serialized.FindProperty(field).objectReferenceValue = value;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // 폴더에서 이름이 prefix로 시작하는 스프라이트를 파일 이름 순서로 배열 필드에 넣는다. 없으면 빈 배열이다.
+    internal static void WireSprites(Object target, string field, string folder, string prefix)
+    {
+        var paths = System.Array.ConvertAll(AssetDatabase.FindAssets("t:Sprite", new[] { folder }), AssetDatabase.GUIDToAssetPath);
+        paths = System.Array.FindAll(paths, path => System.IO.Path.GetFileName(path).StartsWith(prefix));
+        System.Array.Sort(paths, System.StringComparer.Ordinal);
+        var serialized = new SerializedObject(target);
+        var property = serialized.FindProperty(field);
+        property.arraySize = paths.Length;
+        for (int i = 0; i < paths.Length; i++) property.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(paths[i]);
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
