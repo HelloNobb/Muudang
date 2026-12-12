@@ -78,9 +78,9 @@ public static class ExploreSceneBuilder
         RectTransform propArea = NewRect("PropArea", root);
         Place(propArea, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         var ghost = NewRect("Ghost", root);
-        ghost.sizeDelta = new Vector2(40, 48);
+        ghost.sizeDelta = new Vector2(44, 52); // 비행 프레임 크기
         var body = NewBox("Body", ghost, Color.white).GetComponent<Image>();
-        body.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/A_Explore/Art/Hub/ghost.png");
+        body.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(MiniArtFolder + "/ghost_fly_0_0.png");
         body.SetNativeSize();
         body.gameObject.AddComponent<FloatBob>();
 
