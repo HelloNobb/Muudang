@@ -144,6 +144,15 @@ public class LocationView : MonoBehaviour
     public RectTransform GhostRect => ghost;
     public RectTransform ExitRect => exit;
 
+    public void MoveTo(Vector2 target)
+    {
+        if (cardPopup != null && cardPopup.activeSelf) return;
+        hasMoveTarget = true;
+        moveTarget = ClampGhostPos(target);
+        pendingMarker = null;
+        pendingExit = false;
+    }
+
     void EnsureVisuals()
     {
         if (rootCanvas == null) rootCanvas = GetComponentInParent<Canvas>()?.rootCanvas;
@@ -778,30 +787,12 @@ public class LocationView : MonoBehaviour
             return;
         }
 
-        // 마우스 호버 및 클릭 이동 처리
+        // 마우스 호버 및 클릭 이동 처리 (유령 이동은 클릭 전용)
         UpdateHoverAndClick();
         if (cardPopup.activeSelf || !gameObject.activeSelf) return;
 
-        // 키보드 입력(WASD/방향키) — 클릭 이동을 즉시 취소하고 수동 조작
-        Vector2 keyDir = Vector2.zero;
-        if (keys != null)
-        {
-            float moveX = Mathf.Max(keys.dKey.ReadValue(), keys.rightArrowKey.ReadValue())
-                        - Mathf.Max(keys.aKey.ReadValue(), keys.leftArrowKey.ReadValue());
-            float moveY = Mathf.Max(keys.wKey.ReadValue(), keys.upArrowKey.ReadValue())
-                        - Mathf.Max(keys.sKey.ReadValue(), keys.downArrowKey.ReadValue());
-            keyDir = new Vector2(moveX, moveY);
-        }
-
         Vector2 delta = Vector2.zero;
-        if (keyDir != Vector2.zero)
-        {
-            hasMoveTarget = false;
-            pendingMarker = null;
-            pendingExit = false;
-            delta = keyDir.normalized * (speed * dt);
-        }
-        else if (hasMoveTarget)
+        if (hasMoveTarget)
         {
             Vector2 toTarget = moveTarget - position;
             float dist = toTarget.magnitude;
@@ -911,7 +902,7 @@ public class LocationView : MonoBehaviour
             if (hoveredExit) tooltipText.text = $"클릭: {exitText.text}";
             else tooltipText.text = atExit ? exitText.text
                 : depleted ? "영적능력 소진!   ESC 지도 → 점괘 내리러 가기"
-                : "클릭 또는 WASD 이동   물건 클릭으로 조사   ESC 지도";
+                : "클릭으로 이동   물건 클릭으로 조사   ESC 지도";
         }
         else if (focus.Clue.door) tooltipText.text = $"[클릭 / E] {focus.Clue.label} 들어가기";
         else if (focus.Prop != null && cards != null && cards.Contains(focus.Prop.card))

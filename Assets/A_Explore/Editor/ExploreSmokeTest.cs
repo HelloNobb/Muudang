@@ -75,14 +75,9 @@ public static class ExploreSmokeTest
                     string id = target.TrimStart('!');
                     var marker = id == "exit" ? null : Object.FindObjectsByType<PropMarker>().Single(m => m.Clue.id == id);
                     var goal = marker == null ? view.ExitRect.anchoredPosition : marker.Position;
+                    view.MoveTo(goal);
                     for (int step = 0; step < 55 && Vector2.Distance(ghost.anchoredPosition, goal) > 17; step++)
-                    {
-                        var delta = goal - ghost.anchoredPosition;
-                        Press(Mathf.Abs(delta.x) > Mathf.Abs(delta.y)
-                            ? delta.x > 0 ? Key.D : Key.A
-                            : delta.y > 0 ? Key.W : Key.S);
                         yield return null;
-                    }
                     bool door = marker != null && marker.Clue.door;
                     int before = state.SpiritCurrent;
                     Press(Key.E);
