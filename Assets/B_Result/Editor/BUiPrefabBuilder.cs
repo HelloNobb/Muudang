@@ -128,7 +128,7 @@ public static class BUiPrefabBuilder
         rect.offsetMax = offsetMax;
     }
 
-    static void Save(GameObject go)
+    internal static void Save(GameObject go)
     {
         PrefabUtility.SaveAsPrefabAsset(go, $"{Folder}/{go.name}.prefab");
         Object.DestroyImmediate(go);

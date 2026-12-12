@@ -7,7 +7,7 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 using static BUiPrefabBuilder;
 
-// Explore 씬과 A 전용 UI 프리팹(장소 버튼, 소품 버튼)을 만든다. 다시 실행하면 덮어쓴다(GUID 유지).
+// Explore 씬과 소품 버튼 프리팹을 만든다. 지도는 B의 Map 프리팹(BMapBuilder)을 쓴다. 다시 실행하면 덮어쓴다(GUID 유지).
 // 모든 좌표는 640×360 캔버스 기준 픽셀이다. 상자·글자 헬퍼는 B의 BUiPrefabBuilder를, 씬·버튼·연결 헬퍼는 A 빌더끼리 같이 쓴다.
 public static class ExploreSceneBuilder
 {
@@ -18,32 +18,23 @@ public static class ExploreSceneBuilder
 
     static readonly Color Background = new Color(0.2f, 0.18f, 0.25f);
     static readonly Color ButtonColor = new Color(0.45f, 0.15f, 0.2f);
-    static readonly Color LocationColor = new Color(1f, 0.8f, 0.35f);
     static readonly Color PropColor = new Color(0.85f, 0.75f, 0.55f);
-    static readonly Color MapColor = new Color(0.16f, 0.22f, 0.2f);
     static readonly Color WarningColor = new Color(1f, 0.35f, 0.3f);
 
-    // 프리팹 2개와 Explore 씬을 만들고 저장한다.
+    // 소품 버튼 프리팹과 Explore 씬을 만들고 저장한다.
     [MenuItem("Tools/Jam/Build Explore Scene")]
     public static void Build()
     {
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
-        var locationButtonPrefab = SavePrefab(BuildLocationButton());
         var propButtonPrefab = SavePrefab(BuildPropButton());
 
         Transform canvas = NewScene();
         var screen = canvas.gameObject.AddComponent<ExploreScreen>();
 
         // 지도 화면
-        RectTransform map = NewBox("MapPanel", canvas, MapColor);
-        Place(map, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0, -22));
-        TMP_Text mapTitle = NewText("Title", map, 12, TextAlignmentOptions.Left);
-        mapTitle.text = "지도";
-        Place(mapTitle.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(16, -24), new Vector2(200, -4));
-        RectTransform mapArea = NewRect("MapArea", map);
-        Place(mapArea, Vector2.zero, Vector2.one, new Vector2(40, 56), new Vector2(-40, -56));
-        Button submitButton = NewButton("SubmitButton", map, "점괘 내리러 가기", new Vector2(1, 0), new Vector2(-80, 26));
+        var map = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(BMapBuilder.MapPath), canvas);
+        Button submitButton = NewButton("SubmitButton", map.transform, "점괘 내리러 가기", new Vector2(1, 0), new Vector2(-80, 26));
 
         // 장소 화면
         LocationView locationView = BuildLocationView(canvas, propButtonPrefab, out Button backButton);
@@ -57,11 +48,13 @@ public static class ExploreSceneBuilder
         warning.color = WarningColor;
         Place(warning.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-150, -64), new Vector2(150, -44));
 
+        // 점집에서 어두워진 화면이 지도에서 밝아진다. 모든 화면 위를 덮게 맨 마지막에 놓는다.
+        PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(BMapBuilder.FadeInPath), canvas);
+
         Wire(screen,
             ("gameStatePrefab", AssetDatabase.LoadAssetAtPath<GameState>(GameStatePrefabPath)),
-            ("mapPanel", map.gameObject),
-            ("mapArea", mapArea),
-            ("locationButtonPrefab", locationButtonPrefab.GetComponent<Button>()),
+            ("mapPanel", map),
+            ("mapView", map.GetComponent<MapView>()),
             ("submitButton", submitButton),
             ("locationView", locationView),
             ("backButton", backButton),
@@ -119,16 +112,6 @@ public static class ExploreSceneBuilder
             ("cardDescription", cardDescription),
             ("cardCloseButton", closeButton));
         return view;
-    }
-
-    // 지도 위 장소 하이라이트 버튼. 위치는 ExploreScreen이 앵커로 정한다.
-    static GameObject BuildLocationButton()
-    {
-        Button button = NewButton("LocationButton", null, "", new Vector2(0.5f, 0.5f), Vector2.zero);
-        button.GetComponent<Image>().color = LocationColor;
-        button.GetComponentInChildren<TMP_Text>().color = Color.black;
-        ((RectTransform)button.transform).sizeDelta = new Vector2(100, 32);
-        return button.gameObject;
     }
 
     // 장소 안 소품 버튼. 위치는 LocationView가 앵커로 정한다.

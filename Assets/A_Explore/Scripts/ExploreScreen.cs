@@ -9,8 +9,7 @@ public class ExploreScreen : MonoBehaviour
 
     [Header("지도 화면")]
     [SerializeField] GameObject mapPanel;
-    [SerializeField] RectTransform mapArea;
-    [SerializeField] Button locationButtonPrefab;
+    [SerializeField] MapView mapView;
     [SerializeField] Button submitButton;
 
     [Header("장소 화면")]
@@ -31,21 +30,13 @@ public class ExploreScreen : MonoBehaviour
         GameStateLoader.EnsureLoaded(gameStatePrefab);
     }
 
-    // 에피소드 장소를 지도 위치에 버튼으로 깔고 지도 화면으로 시작한다.
+    // 에피소드 장소를 지도에 놓고 지도 화면으로 시작한다.
     void Start()
     {
         var episode = GameState.Instance.CurrentEpisode;
         remainingSeconds = episode.timeLimitSeconds;
 
-        foreach (var location in episode.locations)
-        {
-            var locationButton = Instantiate(locationButtonPrefab, mapArea);
-            ((RectTransform)locationButton.transform).anchorMin = location.mapPosition;
-            ((RectTransform)locationButton.transform).anchorMax = location.mapPosition;
-            locationButton.GetComponentInChildren<TMP_Text>().text = location.displayName;
-            locationButton.onClick.AddListener(() => OpenLocation(location));
-        }
-
+        mapView.Setup(episode.locations, OpenLocation);
         backButton.onClick.AddListener(ShowMap);
         submitButton.onClick.AddListener(GoToSubmit);
         timeWarning.SetActive(false);

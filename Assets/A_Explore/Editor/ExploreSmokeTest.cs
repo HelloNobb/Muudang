@@ -24,11 +24,10 @@ public static class ExploreSmokeTest
         Expect(state != null && state.CurrentEpisode != null, "단독 실행 시 GameState 생성·에피소드 시작");
         if (state == null) yield break;
 
-        var locationButtons = Object.FindObjectsByType<Button>(FindObjectsSortMode.None)
-            .Where(button => button.name.StartsWith("LocationButton")).ToList();
-        Expect(locationButtons.Count == state.CurrentEpisode.locations.Count, $"지도에 장소 버튼 {locationButtons.Count}개");
+        var buildings = Object.FindObjectsByType<MapBuilding>(FindObjectsSortMode.None);
+        Expect(buildings.Length == state.CurrentEpisode.locations.Count, $"지도에 장소 건물 {buildings.Length}개");
 
-        locationButtons.First(button => button.GetComponentInChildren<TMP_Text>().text == "집").onClick.Invoke();
+        buildings.First(building => building.Location.id == "home").button.onClick.Invoke();
         var view = Object.FindFirstObjectByType<LocationView>();
         Expect(view != null && view.gameObject.activeInHierarchy, "집 클릭 → 장소 화면 열림");
 
