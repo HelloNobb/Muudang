@@ -29,7 +29,7 @@ public static class HubSceneBuilder
 
         RectTransform room = ArtImage("Room", canvas, "room.png", Vector2.zero, new Vector2(640, 360)).rectTransform;
         Bob(ArtImage("Ghost", room, "ghost.png", new Vector2(0, 110), new Vector2(40, 48)), 3f, 2f);
-        Bob(ArtImage("Shaman", room, "shaman.png", new Vector2(0, 50), new Vector2(36, 48)), 1f, 2.6f);
+        Bob(ArtImage("Shaman", room, "shaman.png", new Vector2(0, 50), new Vector2(48, 48)), 1f, 2.6f);
         ArtImage("SmallTable", room, "small_table.png", new Vector2(0, 18), new Vector2(40, 16));
         ArtImage("Bubble", room, "bubble.png", new Vector2(36, 72), new Vector2(28, 18));
         RectTransform cushion = ArtImage("Cushion", room, "cushion.png", new Vector2(0, -50), new Vector2(32, 16)).rectTransform;
