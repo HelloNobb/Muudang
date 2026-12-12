@@ -12,7 +12,7 @@ public static class BootSceneMenu
 
     // 다시 눌러도 BootLoader를 중복 생성하지 않고 값만 다시 연결한다.
     [MenuItem("Tools/Jam/Setup Boot Scene")]
-    static void SetupBootScene()
+    public static void SetupBootScene()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         var scene = EditorSceneManager.OpenScene(BootScenePath);
