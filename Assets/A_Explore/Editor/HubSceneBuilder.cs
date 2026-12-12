@@ -20,14 +20,16 @@ public static class HubSceneBuilder
     {
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
-        var customerPrefab = SavePrefab(ArtImage("Customer", null, "customer_1.png", Vector2.zero, new Vector2(32, 48)).gameObject);
+        Image customer = ArtImage("Customer", null, "customer_1.png", Vector2.zero, new Vector2(32, 48));
+        Bob(customer, 1f, 2f);
+        var customerPrefab = SavePrefab(customer.gameObject);
 
         Transform canvas = NewScene();
         var screen = canvas.gameObject.AddComponent<HubScreen>();
 
         RectTransform room = ArtImage("Room", canvas, "room.png", Vector2.zero, new Vector2(640, 360)).rectTransform;
-        ArtImage("Ghost", room, "ghost.png", new Vector2(0, 110), new Vector2(40, 48)).gameObject.AddComponent<FloatBob>();
-        ArtImage("Shaman", room, "shaman.png", new Vector2(0, 50), new Vector2(48, 48));
+        Bob(ArtImage("Ghost", room, "ghost.png", new Vector2(0, 110), new Vector2(40, 48)), 3f, 2f);
+        Bob(ArtImage("Shaman", room, "shaman.png", new Vector2(0, 50), new Vector2(48, 48)), 1f, 2.6f);
         ArtImage("SmallTable", room, "small_table.png", new Vector2(0, 18), new Vector2(40, 16));
         ArtImage("Bubble", room, "bubble.png", new Vector2(36, 72), new Vector2(28, 18));
         RectTransform cushion = ArtImage("Cushion", room, "cushion.png", new Vector2(0, -50), new Vector2(32, 16)).rectTransform;
@@ -37,13 +39,13 @@ public static class HubSceneBuilder
         Place(queueText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(195, -120), new Vector2(315, -100));
 
         RectTransform requestView = ArtImage("RequestView", canvas, "request_room.png", Vector2.zero, new Vector2(640, 360)).rectTransform;
-        ArtImage("Client", requestView, "portrait_client.png", new Vector2(0, 20), new Vector2(128, 160));
+        Bob(ArtImage("Client", requestView, "portrait_client.png", new Vector2(0, 0), new Vector2(128, 160)), 2f, 3.2f); // 아래 끝이 탁자 뒤에 숨도록 둔다
         ArtImage("Table", requestView, "request_table.png", new Vector2(0, -120), new Vector2(640, 120));
         RectTransform note = ArtImage("Note", requestView, "note.png", new Vector2(220, 110), new Vector2(120, 64)).rectTransform;
         TMP_Text noteText = NewText("Text", note, 12, TextAlignmentOptions.Center);
         noteText.color = new Color(0.2f, 0.12f, 0.14f);
         Place(noteText.rectTransform, Vector2.zero, Vector2.one, new Vector2(8, 8), new Vector2(-8, -8));
-        RectTransform ghost = ArtImage("Ghost", requestView, "ghost.png", new Vector2(-200, -20), new Vector2(40, 48)).rectTransform;
+        Image ghost = ArtImage("Ghost", requestView, "ghost.png", new Vector2(-200, -20), new Vector2(40, 48));
         TypingDialogue dialogue = BuildDialogue(requestView);
 
         PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HudPrefabPath), canvas);
@@ -85,13 +87,13 @@ public static class HubSceneBuilder
 
         RectTransform box = NewBox("Box", root, Panel);
         Place(box, Vector2.zero, new Vector2(1, 0), new Vector2(20, 12), new Vector2(-20, 102));
-        RectTransform face = NewBox("Face", box, Color.white);
-        Place(face, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(12, -32), new Vector2(76, 32));
+        RectTransform face = NewBox("Face", box, Color.white); // 얼굴 그림 80×96, 대사창 위로 조금 삐져나온다
+        Place(face, Vector2.zero, Vector2.zero, new Vector2(8, 0), new Vector2(88, 96));
         RectTransform nameplate = NewBox("Nameplate", box, new Color(0.45f, 0.15f, 0.2f));
-        Place(nameplate, new Vector2(0, 1), new Vector2(0, 1), new Vector2(88, -11), new Vector2(188, 11));
+        Place(nameplate, new Vector2(0, 1), new Vector2(0, 1), new Vector2(100, -11), new Vector2(200, 11));
         TMP_Text nameText = NewText("Text", nameplate, 12, TextAlignmentOptions.Center);
         TMP_Text body = NewText("Body", box, 12, TextAlignmentOptions.TopLeft);
-        Place(body.rectTransform, Vector2.zero, Vector2.one, new Vector2(90, 10), new Vector2(-14, -18));
+        Place(body.rectTransform, Vector2.zero, Vector2.one, new Vector2(102, 10), new Vector2(-14, -18));
 
         Wire(dialogue,
             ("face", face.GetComponent<Image>()),
@@ -100,6 +102,15 @@ public static class HubSceneBuilder
             ("bodyText", body));
         SetSpeakers(dialogue, ("의뢰인", "face_client.png"), ("무당", "face_shaman.png"));
         return dialogue;
+    }
+
+    // 그림에 위아래 움직임을 붙인다. amplitude는 기준 픽셀, period는 한 번 오르내리는 초.
+    static void Bob(Image image, float amplitude, float period)
+    {
+        var serialized = new SerializedObject(image.gameObject.AddComponent<FloatBob>());
+        serialized.FindProperty("amplitude").floatValue = amplitude;
+        serialized.FindProperty("period").floatValue = period;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     // 화자 이름과 얼굴 그림을 대사창 speakers 목록에 넣는다.

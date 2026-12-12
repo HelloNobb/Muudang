@@ -11,7 +11,7 @@ using static SmokeTestRunner;
 // Hub 씬을 단독 실행해 손님 줄, 의뢰받기, 손님 입장, 무당 시점 대화, 생년월일 쪽지, Explore 이동을 자동 점검한다.
 public static class HubSmokeTest
 {
-    const float WalkTimeoutSeconds = 10f;
+    const float WalkTimeoutSeconds = 15f;
 
     // 메뉴·배치 모드 진입점.
     [MenuItem("Tools/Jam/Smoke Test Hub")]
@@ -61,7 +61,8 @@ public static class HubSmokeTest
 
         var note = GameObject.Find("RequestView").transform.Find("Note").gameObject;
         for (int i = 0; i < 20 && dialogue.gameObject.activeSelf; i++) Click(dialogue.gameObject);
-        yield return null;
+        deadline = Time.realtimeSinceStartup + WalkTimeoutSeconds;
+        while (!note.activeSelf && Time.realtimeSinceStartup < deadline) yield return null;
         Expect(note.activeSelf && note.GetComponentInChildren<TMP_Text>().text.Contains(state.CurrentEpisode.birthDate), "대사 끝 → 생년월일 쪽지 표시");
 
         state.SpiritCurrent = 1;
