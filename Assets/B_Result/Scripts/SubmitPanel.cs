@@ -64,14 +64,17 @@ public class SubmitPanel : MonoBehaviour
         foreach (SceneCardData data in GameState.Instance.CollectedCards)
         {
             DraggableCard card = Instantiate(cardPrefab, cardList);
-            var picture = data.image != null ? data.image : System.Array.Find(previews, s => s != null && s.name == data.id);
-            card.Bind(data, picture);
+            card.Bind(data, PictureFor(data));
             card.Clicked += ShowDetail;
             card.RightClicked += ToggleSlot;
             card.Hovered += ShowHover;
             card.Unhovered += HideHover;
         }
     }
+
+    // 제출 화면과 판정 후 다시 보는 앞면은 같은 그림을 쓴다.
+    public Sprite PictureFor(SceneCardData data) =>
+        data.image != null ? data.image : System.Array.Find(previews, s => s != null && s.name == data.id);
 
     void Update()
     {
