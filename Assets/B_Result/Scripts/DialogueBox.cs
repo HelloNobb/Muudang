@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 // 대사 목록을 클릭할 때마다 한 줄씩 보여주는 상자.
 public class DialogueBox : MonoBehaviour, IPointerClickHandler
@@ -27,6 +28,14 @@ public class DialogueBox : MonoBehaviour, IPointerClickHandler
     public void OnPointerClick(PointerEventData eventData)
     {
         if (lines != null) Next();
+    }
+
+    void Update()
+    {
+        if (lines == null) return;
+        var keys = Keyboard.current;
+        if (keys != null && (keys.spaceKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame || keys.eKey.wasPressedThisFrame))
+            Next();
     }
 
     // 다음 줄을 보여주거나, 남은 줄이 없으면 끝낸다.

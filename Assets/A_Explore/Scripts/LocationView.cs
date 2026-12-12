@@ -22,6 +22,7 @@ public class LocationView : MonoBehaviour
     [System.Serializable]
     public class Room
     {
+        public string exitLabel;
         public string title;
         public Sprite background;
         public Clue[] clues;
@@ -51,6 +52,10 @@ public class LocationView : MonoBehaviour
     [SerializeField] TMP_Text cardDescription;
     [SerializeField] TMP_Text actionText;
 
+    static readonly Color Cream = new Color32(255, 246, 230, 255);
+    static readonly Color Highlight = new Color32(255, 226, 161, 255);
+    static readonly Color Coral = new Color32(255, 158, 138, 255);
+
     readonly List<PropMarker> markers = new();
     readonly HashSet<string> seen = new();
     System.Action returnToMap;
@@ -62,6 +67,55 @@ public class LocationView : MonoBehaviour
     Popup mode;
     bool atExit;
     int choice, cost;
+    Image roomFade;
+    float fadeAlpha;
+    RectTransform popupBox, popupFrame;
+    Vector2 popupBoxBasePos, popupFrameBasePos;
+    float shakeTime;
+
+    void EnsureVisuals()
+    {
+        if (popupBox == null && cardPopup != null)
+        {
+            popupBox = cardPopup.transform.Find("Box") as RectTransform;
+            if (popupBox != null) popupBoxBasePos = popupBox.anchoredPosition;
+            popupFrame = cardPopup.transform.Find("BoxFrame") as RectTransform;
+            if (popupFrame != null) popupFrameBasePos = popupFrame.anchoredPosition;
+        }
+        if (roomFade == null)
+        {
+            var go = new GameObject("RoomFade", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            roomFade = go.GetComponent<Image>();
+            roomFade.color = Color.clear;
+            roomFade.raycastTarget = false;
+            if (cardPopup != null) rect.SetSiblingIndex(cardPopup.transform.GetSiblingIndex());
+        }
+    }
+
+    void ResetPopupFeedback()
+    {
+        shakeTime = 0f;
+        if (popupBox != null) popupBox.anchoredPosition = popupBoxBasePos;
+        if (popupFrame != null) popupFrame.anchoredPosition = popupFrameBasePos;
+        cardDescription.color = Cream;
+    }
+
+    void ClosePopup()
+    {
+        ResetPopupFeedback();
+        cardPopup.SetActive(false);
+    }
+
+    void TriggerErrorFeedback()
+    {
+        shakeTime = 0.16f;
+        cardDescription.color = Coral;
+    }
 
     public void Show(LocationData selected, System.Action onExit)
     {
@@ -73,10 +127,11 @@ public class LocationView : MonoBehaviour
 
     void EnterRoom(string id, Vector2 spawn)
     {
+        EnsureVisuals();
         room = System.Array.Find(rooms, r => r.background.name == id);
         bool main = id == location.id;
         titleText.text = room != null ? room.title : location.displayName;
-        exitText.text = main ? "지도로 [E]" : "거실로 [E]";
+        exitText.text = main || room == null ? "지도로 [E]" : room.exitLabel;
         background.sprite = main && location.background != null ? location.background : room?.background;
         foreach (var old in markers) Destroy(old.gameObject);
         markers.Clear();
@@ -93,7 +148,9 @@ public class LocationView : MonoBehaviour
                     AddMarker(new Clue { id = prop.id, label = prop.displayName,
                         position = Vector2.Scale(prop.position - Vector2.one * 0.5f, propArea.rect.size) }, prop);
 
-        cardPopup.SetActive(false);
+        ClosePopup();
+        fadeAlpha = 0.45f;
+        roomFade.color = new Color(0.08f, 0.06f, 0.12f, fadeAlpha);
         position = spawn;
         ghost.anchoredPosition = spawn;
         RefreshTarget();
@@ -109,14 +166,33 @@ public class LocationView : MonoBehaviour
 
     void Update()
     {
+        if (fadeAlpha > 0f && roomFade != null)
+        {
+            fadeAlpha = Mathf.Max(0f, fadeAlpha - Time.deltaTime * 3f);
+            roomFade.color = new Color(0.08f, 0.06f, 0.12f, fadeAlpha);
+        }
+        if (shakeTime > 0f)
+        {
+            shakeTime = Mathf.Max(0f, shakeTime - Time.deltaTime);
+            var delta = new Vector2(shakeTime > 0f ? Mathf.Round(Mathf.Sin(shakeTime * 75f) * 3f) : 0f, 0f);
+            if (popupBox != null) popupBox.anchoredPosition = popupBoxBasePos + delta;
+            if (popupFrame != null) popupFrame.anchoredPosition = popupFrameBasePos + delta;
+        }
+
         var keys = Keyboard.current;
         if (keys == null) return;
-        bool interact = keys.eKey.wasPressedThisFrame;
+        bool interact = keys.eKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame;
         if (cardPopup.activeSelf)
         {
+            if (keys.escapeKey.wasPressedThisFrame)
+            {
+                ClosePopup();
+                return;
+            }
             if (mode != Popup.Close)
             {
-                int step = keys.dKey.wasPressedThisFrame ? 1 : keys.aKey.wasPressedThisFrame ? -1 : 0;
+                int step = (keys.dKey.wasPressedThisFrame || keys.rightArrowKey.wasPressedThisFrame) ? 1
+                    : (keys.aKey.wasPressedThisFrame || keys.leftArrowKey.wasPressedThisFrame) ? -1 : 0;
                 if (step != 0)
                 {
                     int last = mode == Popup.Puzzle ? nearby.Clue.options.Length : 1;
@@ -126,16 +202,29 @@ public class LocationView : MonoBehaviour
             }
             if (interact)
             {
-                if (choice == 0 || mode == Popup.Close) cardPopup.SetActive(false);
+                if (choice == 0 || mode == Popup.Close) ClosePopup();
                 else if (mode == Popup.Memory) ReadMemory();
                 else if (choice == nearby.Clue.answer) OfferMemory();
-                else cardDescription.text = nearby.Clue.retry;
+                else
+                {
+                    cardDescription.text = nearby.Clue.retry;
+                    TriggerErrorFeedback();
+                }
             }
             return;
         }
 
-        var direction = new Vector2(keys.dKey.ReadValue() - keys.aKey.ReadValue(),
-                                    keys.wKey.ReadValue() - keys.sKey.ReadValue());
+        if (keys.escapeKey.wasPressedThisFrame)
+        {
+            returnToMap?.Invoke();
+            return;
+        }
+
+        float moveX = Mathf.Max(keys.dKey.ReadValue(), keys.rightArrowKey.ReadValue())
+                    - Mathf.Max(keys.aKey.ReadValue(), keys.leftArrowKey.ReadValue());
+        float moveY = Mathf.Max(keys.wKey.ReadValue(), keys.upArrowKey.ReadValue())
+                    - Mathf.Max(keys.sKey.ReadValue(), keys.downArrowKey.ReadValue());
+        var direction = new Vector2(moveX, moveY);
         if (direction != Vector2.zero)
         {
             position += direction.normalized * (speed * Time.deltaTime);
@@ -154,8 +243,8 @@ public class LocationView : MonoBehaviour
             else
             {
                 var entry = System.Array.Find(rooms, r => r.background.name == location.id);
-                var door = System.Array.Find(entry.clues, c => c.door && c.id == room.background.name);
-                EnterRoom(location.id, door.position + Vector2.down * 58);
+                var door = entry != null ? System.Array.Find(entry.clues, c => c.door && c.id == room.background.name) : null;
+                EnterRoom(location.id, door != null ? door.position + Vector2.down * 58 : new Vector2(0, -76));
             }
         }
         else if (nearby != null)
@@ -177,12 +266,22 @@ public class LocationView : MonoBehaviour
             nearby = marker;
         }
         atExit = nearby == null && Vector2.Distance(position, exit.anchoredPosition) <= reach;
+        exitText.color = atExit ? Highlight : Cream;
+        var cards = GameState.Instance != null ? GameState.Instance.CollectedCards : null;
         foreach (var marker in markers)
-            marker.Refresh(marker == nearby, Vector2.Distance(position, marker.Position) <= senseRadius, seen.Contains(marker.Clue.id));
+        {
+            bool collected = marker.Prop != null && cards != null && cards.Contains(marker.Prop.card);
+            marker.Refresh(marker == nearby, Vector2.Distance(position, marker.Position) <= senseRadius,
+                seen.Contains(marker.Clue.id), collected);
+        }
 
         if (nearby == null)
-            tooltipText.text = atExit ? exitText.text : "WASD 이동    물건 가까이에서 E 살펴보기";
+            tooltipText.text = atExit ? exitText.text : "WASD 이동   E 살펴보기   ESC 지도";
         else if (nearby.Clue.door) tooltipText.text = $"[E] {nearby.Clue.label} 들어가기";
+        else if (nearby.Prop != null && cards != null && cards.Contains(nearby.Prop.card))
+            tooltipText.text = $"[E] {nearby.Clue.label}  기억 다시 보기";
+        else if (nearby.Prop != null && seen.Contains(nearby.Clue.id))
+            tooltipText.text = $"[E] {nearby.Clue.label}  기억 보기";
         else tooltipText.text = $"[E] {nearby.Clue.label}  " + (seen.Contains(nearby.Clue.id) ? "다시 보기" : "살펴보기");
     }
 
@@ -195,7 +294,8 @@ public class LocationView : MonoBehaviour
             total++;
             if (seen.Contains(marker.Clue.id)) count++;
         }
-        progressText.text = $"관찰 {count}/{total}   장면 {GameState.Instance.CollectedCards.Count}";
+        string observed = total > 0 && count == total ? $"<color=#FFE2A1>관찰 {count}/{total}</color>" : $"관찰 {count}/{total}";
+        progressText.text = $"{observed}   장면 {GameState.Instance.CollectedCards.Count}";
     }
 
     void Inspect()
@@ -203,17 +303,19 @@ public class LocationView : MonoBehaviour
         var clue = nearby.Clue;
         mode = Popup.Close;
         choice = 0;
+        ResetPopupFeedback();
         cardPopup.SetActive(true);
         cardTitle.text = clue.label;
         actionText.text = "[E] 닫기";
 
         // 관찰은 배경의 같은 자리를 원본 배율로 잘라 보여 준다.
         cardImage.sprite = background.sprite;
-        cardImage.SetNativeSize();
+        if (cardImage.sprite != null) cardImage.SetNativeSize();
         cardImage.rectTransform.anchoredPosition = new Vector2(-Mathf.Clamp(clue.position.x, -240, 240),
                                                                -Mathf.Clamp(clue.position.y, -120, 120));
         if (!string.IsNullOrEmpty(clue.requires) && !seen.Contains(clue.requires))
         {
+            cardTitle.text = $"{clue.label}   <color=#B8A9C9>잠김</color>";
             cardDescription.text = clue.blocked;
             return;
         }
@@ -234,6 +336,7 @@ public class LocationView : MonoBehaviour
         var state = GameState.Instance;
         mode = Popup.Close;
         choice = 0;
+        ResetPopupFeedback();
         actionText.text = "[E] 닫기";
         cardDescription.text = clue.observation;
         if (seen.Add(clue.id))
@@ -284,10 +387,12 @@ public class LocationView : MonoBehaviour
         {
             mode = Popup.Close;
             actionText.text = "영적능력이 부족하다    [E] 닫기";
+            TriggerErrorFeedback();
             return;
         }
         state.AddCard(nearby.Prop.card);
         RefreshProgress();
+        RefreshTarget();
         ShowMemory();
     }
 
@@ -312,9 +417,9 @@ public class LocationView : MonoBehaviour
         if (!seen.Contains("shirt")) return "욕실에 불이 켜져 있다. 젖은 옷부터 살펴볼까?";
         if (!seen.Contains("laundry_basket")) return "셔츠의 짝을 찾아 세탁실 바구니를 뒤져 보자.";
         if (!seen.Contains("blackbox")) return "주차 영수증   21시 40분 입차. 차에 남은 기록이 있을까?";
-        if (!seen.Contains("printer")) return "회사에서 마지막으로 인쇄한 문서를 확인해 보자.";
-        if (!seen.Contains("desk_drawer")) return "복사한 명함 뒤에 적힌 쪽지. 서류함 아래 칸이라고 했다.";
-        if (!seen.Contains("coat_pocket")) return "남편이 회사에 두고 간 겉옷도 살펴보자.";
+        if (!seen.Contains("printer")) return "회사 복사실에서 마지막으로 복사한 문서를 확인해 보자.";
+        if (!seen.Contains("desk_drawer")) return "복사한 명함 뒤에 적힌 쪽지. 사무실 서류함 아래 칸이라고 했다.";
+        if (!seen.Contains("coat_pocket")) return "남편이 사무실에 두고 간 겉옷도 살펴보자.";
         return "관찰한 물건에서 기억을 볼 수 있다. 제출은 세 장까지.";
     }
 }
