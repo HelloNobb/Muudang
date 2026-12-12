@@ -27,6 +27,8 @@ public class GameAudio : MonoBehaviour
 
     public List<Sound> sounds = new List<Sound>();
     public List<SceneMusic> music = new List<SceneMusic>();
+    public AudioClip introMusic;      // 인트로 컷신
+    public AudioClip mapMusic;        // 탐색 중 동네 지도. 방 안에서는 씬 음악을 튼다
     public AudioClip verdictMusic;    // 판정을 듣는 동안
     public AudioClip endingGoodMusic; // 맞혔을 때의 엔딩
     public AudioClip endingBadMusic;  // 틀렸거나 모를 때의 엔딩
@@ -45,6 +47,8 @@ public class GameAudio : MonoBehaviour
     AudioClip sceneMusic;
     float musicLevel, fullness = 1f;
     PropMarker marker;
+    IntroScreen intro;
+    LocationView location;
     TMP_Text popupTitle;
     GameObject timeWarning;
     bool linked, warned;
@@ -103,6 +107,8 @@ public class GameAudio : MonoBehaviour
         marker = null;
         linked = warned = false;
         var view = FindAnyObjectByType<LocationView>(FindObjectsInactive.Include);
+        location = view;
+        intro = FindAnyObjectByType<IntroScreen>(FindObjectsInactive.Include);
         Transform popup = view != null ? view.transform.Find("CardPopup") : null;
         popupTitle = popup == null ? null : System.Array.Find(popup.GetComponentsInChildren<TMP_Text>(true), text => text.name == "Title");
         timeWarning = null;
@@ -137,6 +143,8 @@ public class GameAudio : MonoBehaviour
     // 지금 틀 곡. 판정 중과 엔딩은 씬 음악 대신 상황에 맞는 곡을 튼다.
     AudioClip WantedMusic()
     {
+        if (intro != null && intro.isActiveAndEnabled && introMusic != null) return introMusic;
+        if (scene == "Explore" && mapMusic != null && location != null && !location.isActiveAndEnabled) return mapMusic;
         if (scene == "Result" && GameFlow.Current == Phase.Verdict && verdictMusic != null) return verdictMusic;
         if (scene == "Ending" && endingGoodMusic != null && endingBadMusic != null)
             return VerdictPanel.Last >= Verdict.Fact ? endingGoodMusic : endingBadMusic;
