@@ -1,17 +1,19 @@
-// 포켓몬 카드식 홀로그램 UI 셰이더. 그림 위에 무지개 빛 띠와 반짝이를 640×360 기준 픽셀 단위로 얹는다.
-// _Tilt(카드 기울기)가 바뀌면 무지개가 옆으로 흐른다. UI/Default처럼 마스크·RectMask2D를 지원한다.
+// 포켓몬 카드식 홀로그램 UI 셰이더. 그림 위에 흰 빛 띠를 640×360 기준 픽셀 단위로, 밝기를 몇 단계로 끊어 얹는다.
+// _Tilt(카드 기울기)가 바뀌면 빛 띠가 대각선으로 흐른다. UI/Default처럼 마스크·RectMask2D를 지원한다.
 Shader "Jam/HoloFoil"
 {
     Properties
     {
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         _Color ("Tint", Color) = (1,1,1,1)
-        _Strength ("Holo Strength", Range(0, 1)) = 0.45
-        _BandWidth ("Rainbow Band Width (px)", Float) = 72
-        _Hues ("Hue Steps", Float) = 6
-        _Speed ("Drift Speed", Float) = 0.12
+        _Shine ("Band Brightness", Range(0, 1)) = 0.28
+        _Gloss ("Base Gloss", Range(0, 1)) = 0.04
+        _Period ("Band Period (px)", Float) = 220
+        _Width ("Band Width (0~1 of period)", Range(0.02, 0.5)) = 0.16
+        _Steps ("Brightness Steps", Float) = 3
+        _Flow ("Tilt To Band Shift", Float) = 2.5
+        _Drift ("Drift Speed", Float) = 0.05
         _Tilt ("Tilt", Float) = 0
-        _Sparkle ("Sparkle Amount", Range(0, 1)) = 0.04
 
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -73,7 +75,7 @@ Shader "Jam/HoloFoil"
             fixed4 _Color;
             fixed4 _TextureSampleAdd;
             float4 _ClipRect;
-            float _Strength, _BandWidth, _Hues, _Speed, _Tilt, _Sparkle;
+            float _Shine, _Gloss, _Period, _Width, _Steps, _Flow, _Drift, _Tilt;
 
             v2f vert(appdata v)
             {
@@ -86,19 +88,6 @@ Shader "Jam/HoloFoil"
                 return o;
             }
 
-            // 색상환 값(0~1)을 채도 낮은 파스텔 무지개색으로 바꾼다.
-            float3 Rainbow(float hue)
-            {
-                float3 rgb = saturate(abs(frac(hue + float3(0, 2.0 / 3, 1.0 / 3)) * 6 - 3) - 1);
-                return lerp(1, rgb, 0.55);
-            }
-
-            // 칸 좌표에서 0~1 의사 난수를 만든다.
-            float Hash(float2 cell)
-            {
-                return frac(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453);
-            }
-
             fixed4 frag(v2f i) : SV_Target
             {
                 fixed4 color = (tex2D(_MainTex, i.uv) + _TextureSampleAdd) * i.color;
@@ -107,16 +96,13 @@ Shader "Jam/HoloFoil"
                 float pixelScale = max(1, floor(_ScreenParams.y / 360));
                 float2 pixel = floor(i.screenPosition.xy / i.screenPosition.w * _ScreenParams.xy / pixelScale);
 
-                float diagonal = (pixel.x + pixel.y * 0.6) / _BandWidth + _Tilt + _Time.y * _Speed;
-                float hue = floor(frac(diagonal) * _Hues) / _Hues;
-                float band = step(abs(frac(diagonal * 0.5) - 0.5), 0.17);   // 굵은 빛 띠 하나가 지나간다
-                float amount = _Strength * (0.3 + 0.7 * band);
-
-                float2 sparkleCell = floor(pixel / 3);
-                float twinkle = step(1 - _Sparkle, Hash(sparkleCell)) * step(0.5, frac(_Time.y * 1.7 + Hash(sparkleCell + 7)));
-
-                float3 holo = Rainbow(hue) * amount + twinkle * 0.6;
-                color.rgb = 1 - (1 - color.rgb) * (1 - saturate(holo));   // 스크린 블렌드: 밝은 쪽으로만 섞는다
+                // 대각선 좌표에서 빛 띠 가운데까지의 거리로 밝기를 정하고, 몇 단계로 끊어 픽셀아트처럼 보이게 한다.
+                float diagonal = (pixel.x + pixel.y * 0.6) / _Period + _Tilt * _Flow + _Time.y * _Drift;
+                float fromCenter = abs(frac(diagonal) - 0.5) * 2;
+                float band = saturate(1 - fromCenter / _Width);
+                band = ceil(band * _Steps) / _Steps;
+                float shine = _Gloss + _Shine * band;
+                color.rgb = 1 - (1 - color.rgb) * (1 - shine);   // 스크린 블렌드: 흰빛 쪽으로만 밝힌다
 
                 #ifdef UNITY_UI_CLIP_RECT
                 color.a *= UnityGet2DClipping(i.worldPosition.xy, _ClipRect);
