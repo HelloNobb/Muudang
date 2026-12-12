@@ -734,6 +734,8 @@ public class LocationView : MonoBehaviour
 
     void RefreshTarget()
     {
+        // 살펴보는 중에는 대상을 바꾸지 않는다. 옆 물건이 더 가까우면 그 물건의 기억을 읽으려다 오류가 났다.
+        PropMarker inspecting = cardPopup.activeSelf ? nearby : null;
         float best = reach;
         nearby = null;
         foreach (var marker in markers)
@@ -743,6 +745,7 @@ public class LocationView : MonoBehaviour
             best = distance;
             nearby = marker;
         }
+        if (inspecting != null) nearby = inspecting;
         atExit = nearby == null && Vector2.Distance(position, exit.anchoredPosition) <= reach;
         bool exitHighlight = atExit || hoveredExit;
         exitText.color = exitHighlight ? Highlight : Cream;
