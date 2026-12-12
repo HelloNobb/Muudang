@@ -41,7 +41,8 @@ public class HubScreen : MonoBehaviour
     [SerializeField] float noteOvershoot = 1.2f;      // 쪽지가 튀어나올 때 잠깐 커지는 배율
     [SerializeField] float afterNoteSeconds = 1.2f;
     [SerializeField] float ghostAppearSeconds = 0.8f;
-    [SerializeField] float suckSeconds = 2.5f;
+    [SerializeField] int ghostScale = 2;              // 나타날 때 유령 크기(정수 배율)
+    [SerializeField] float suckSeconds = 1.1f;
     [SerializeField] float suckSpinDegrees = 720f;
     [SerializeField] float afterSuckSeconds = 0.6f;
     [SerializeField] float finalFadeSeconds = 1.5f;
@@ -140,6 +141,7 @@ public class HubScreen : MonoBehaviour
     IEnumerator AppearGhost()
     {
         ghost.gameObject.SetActive(true);
+        ghost.rectTransform.localScale = Vector3.one * ghostScale;
         for (float time = 0f; time < ghostAppearSeconds; time += Time.deltaTime)
         {
             SetGhostAlpha(time / ghostAppearSeconds);
@@ -148,7 +150,7 @@ public class HubScreen : MonoBehaviour
         SetGhostAlpha(1f);
     }
 
-    // 유령이 천천히 끌려가다 점점 빨라지며, 빙글 돌고 작아지고 옅어지면서 쪽지로 빨려 들어간다.
+    // 유령이 짧게 버티다 확 빨라지며, 빙글 돌고 작아지고 옅어지면서 쪽지로 빨려 들어간다.
     IEnumerator SuckGhostIntoNote()
     {
         RectTransform rect = ghost.rectTransform;
@@ -156,10 +158,10 @@ public class HubScreen : MonoBehaviour
         for (float time = 0f; time < suckSeconds; time += Time.deltaTime)
         {
             float progress = time / suckSeconds;
-            float eased = progress * progress * progress;
+            float eased = progress * progress * progress * progress;
             Vector2 position = Vector2.Lerp(start, note.anchoredPosition, eased);
             rect.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
-            rect.localScale = Vector3.one * (1f - eased);
+            rect.localScale = Vector3.one * (ghostScale * (1f - eased));
             rect.localRotation = Quaternion.Euler(0f, 0f, suckSpinDegrees * eased);
             SetGhostAlpha(1f - eased * 0.5f);
             yield return null;
