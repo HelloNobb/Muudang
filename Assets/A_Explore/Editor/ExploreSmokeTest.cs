@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEditor;
@@ -27,8 +28,11 @@ public static class ExploreSmokeTest
             "bath", "sink", "mirror", "medicine", "duck", "shirt", "exit",
             "laundry", "washer", "line", "detergent", "sewing", "slip", "laundry_basket", "exit", "exit" },
         new[] { "car", "cup", "keys", "umbrella", "parking", "shopping_bag", "navigation", "blackbox", "blackbox", "exit" },
-        new[] { "office", "phone", "monitor", "bin", "cups", "shelf", "!coat_pocket", "!desk_drawer",
-            "printer", "desk_drawer", "coat_pocket", "exit" }
+        new[] { "office", "phone", "monitor", "cups", "shelf", "!coat_pocket", "!desk_drawer",
+            "copyroom", "printer", "exit",
+            "desk_drawer", "desk_drawer",
+            "copyroom", "printer", "bin", "exit",
+            "coat_pocket", "coat_pocket", "exit" }
     };
 
     static IEnumerator Steps()
@@ -36,6 +40,12 @@ public static class ExploreSmokeTest
         var state = GameState.Instance;
         var buildings = Object.FindObjectsByType<MapBuilding>();
         Expect(buildings.Length == 3 && buildings.All(b => b.picture.sprite != null), "지도 장소 3곳");
+        var submit = GameObject.Find("SubmitButton").GetComponent<Button>();
+        var label = submit.GetComponentInChildren<TMP_Text>();
+        string initial = label.text;
+        submit.onClick.Invoke();
+        yield return null;
+        Expect(submit != null && label.text == "장면 없이 가기", "0장으로 떠나기 전 지도에서 확인");
         var focus = InputSystem.settings.editorInputBehaviorInPlayMode;
         var background = InputSystem.settings.backgroundBehavior;
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -44,7 +54,7 @@ public static class ExploreSmokeTest
         float previous = Time.captureDeltaTime;
         Time.captureDeltaTime = 1f / 90f;
         void Press(params Key[] keys) => InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
-        int visited = 0;
+        var visited = new HashSet<string>();
         try
         {
             foreach (var route in Routes)
@@ -55,7 +65,9 @@ public static class ExploreSmokeTest
                 var ghost = (RectTransform)view.transform.Find("Ghost");
                 var popup = view.transform.Find("CardPopup").gameObject;
                 var description = popup.transform.Find("Box/Description").GetComponent<TMP_Text>();
+                var exitText = view.transform.Find("Exit/Text").GetComponent<TMP_Text>();
                 Expect(view.GetComponent<Image>().sprite.name == route[0] &&
+                    exitText.text == "지도로 [E]" &&
                     view.GetComponentInChildren<Button>(true) == null, $"{route[0]} 배경과 키보드 조작");
 
                 foreach (var target in route.Skip(1))
@@ -78,10 +90,16 @@ public static class ExploreSmokeTest
                     yield return null;
                     Press();
                     yield return null;
-                    if (id == "exit") continue;
+                    if (id == "exit")
+                    {
+                        if (view.gameObject.activeSelf)
+                            Expect(view.GetComponent<Image>().sprite.name == route[0] && exitText.text == "지도로 [E]", $"{route[0]} 복귀");
+                        continue;
+                    }
                     if (door)
                     {
-                        Expect(view.GetComponent<Image>().sprite.name == id, $"{id} 방 진입");
+                        string expectedExit = route[0] == "office" ? "사무실로 [E]" : "거실로 [E]";
+                        Expect(view.GetComponent<Image>().sprite.name == id && exitText.text == expectedExit, $"{id} 방 진입과 복귀 문구");
                         continue;
                     }
 
@@ -110,7 +128,7 @@ public static class ExploreSmokeTest
                     }
                     string expected = blocked ? marker.Clue.blocked : collected ? prop.card.description : marker.Clue.observation;
                     Expect(popup.activeSelf && description.text == expected && state.SpiritCurrent == before, $"{id} 무료 관찰");
-                    if (!blocked && !collected) visited++;
+                    bool firstVisit = !blocked && !collected && visited.Add(id);
                     if (!blocked && !collected && prop != null && state.CurrentEpisode.requiredEvidence.Contains(prop.card))
                     {
                         var start = ghost.anchoredPosition;
@@ -125,6 +143,12 @@ public static class ExploreSmokeTest
                         Expect(popup.activeSelf && state.CollectedCards.Contains(prop.card) &&
                             before - state.SpiritCurrent == cost && description.text == prop.card.description, $"{id} 기억 획득 및 비용");
                     }
+                    if (firstVisit && id == "printer")
+                        Expect(view.Lead().Contains("사무실 서류함"), "복합기 관찰 후 수첩 갱신");
+                    if (firstVisit && id == "desk_drawer")
+                        Expect(view.Lead().Contains("겉옷"), "서류함 관찰 후 수첩 갱신");
+                    if (firstVisit && id == "coat_pocket")
+                        Expect(view.Lead().Contains("제출은 세 장까지"), "겉옷 관찰 후 수첩 갱신");
                     Press(Key.E);
                     yield return null;
                     Press();
@@ -132,11 +156,19 @@ public static class ExploreSmokeTest
                     Expect(!popup.activeSelf, "E 닫기");
                 }
                 Expect(!view.gameObject.activeSelf, "출구로 지도 복귀");
+                Expect(label.text == initial, "탐색 후 빈 제출 확인 초기화");
+                var journal = GameObject.Find("Journal/Text").GetComponent<TMP_Text>();
+                Expect(journal.text.Contains(view.Lead()), $"{route[0]} 후 조사 수첩 갱신");
+                if (route[0] == "car" && state.CollectedCards.Count == 1)
+                    Expect(journal.text.Contains("복사실"), "복사실 조사 수첩 안내");
             }
-            Expect(visited == 38 && state.CollectedCards.Count == 3 && state.SpiritCurrent == 20, "38곳 관찰과 필수 기억 세 장");
-            GameObject.Find("SubmitButton").GetComponent<Button>().onClick.Invoke();
+            Expect(visited.Count == 38 && state.CollectedCards.Count == 3 && state.SpiritCurrent == 20, "38곳 관찰과 필수 기억 세 장");
+            submit.onClick.Invoke();
             yield return null;
             Expect(GameFlow.Current == Phase.Submit && SceneManager.GetActiveScene().name == "Result", "카드 제출 화면 진입");
+            var cards = Object.FindObjectsByType<DraggableCard>();
+            Expect(cards.Length == 3 && cards.All(c => c.image.sprite != null &&
+                (c.image.sprite == c.Data.image || c.image.sprite.name == c.Data.id)), "탐색한 기억과 같은 제출 카드 그림");
         }
         finally
         {

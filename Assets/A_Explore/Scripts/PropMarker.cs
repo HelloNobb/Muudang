@@ -1,13 +1,22 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 // 위치는 배경 속 물건의 중심이다. 문은 항상, 소품은 유령이 접근할 때만 표시한다.
 public class PropMarker : MonoBehaviour
 {
+    static readonly Color Highlight = new Color32(255, 226, 161, 255);
+    static readonly Color Cream = new Color32(255, 246, 230, 255);
+    static readonly Color Muted = new Color32(184, 169, 201, 255);
+    static readonly Color PlateIdle = new Color(0.12f, 0.10f, 0.16f, 0.92f);
+    static readonly Color PlateNear = new Color(0.24f, 0.19f, 0.31f, 0.98f);
+
     public TMP_Text star;
     public LocationView.Clue Clue { get; private set; }
     public PropData Prop { get; private set; }
     public Vector2 Position => Clue.position;
+
+    Image plateImage;
 
     public void Setup(LocationView.Clue clue, PropData prop)
     {
@@ -15,20 +24,51 @@ public class PropMarker : MonoBehaviour
         Prop = prop;
         ((RectTransform)transform).anchoredPosition = Position;
         var plate = (RectTransform)star.transform.parent;
+        plateImage = plate.GetComponent<Image>();
         if (clue.door)
         {
-            plate.sizeDelta = new Vector2(56, 20);
+            plate.sizeDelta = new Vector2(60, 20);
             plate.anchoredPosition = Vector2.down * 38;
         }
         else
             plate.anchoredPosition = new Vector2(Position.x > 255 ? -28 : 28, Position.y > 110 ? -18 : 18);
     }
 
-    public void Refresh(bool nearby, bool inSight, bool seen)
+    public void Refresh(bool nearby, bool inSight, bool seen, bool collected = false)
     {
-        star.transform.parent.gameObject.SetActive(Clue.door || inSight);
-        if (Clue.door) star.text = nearby ? $"E {Clue.label}" : Clue.label;
-        else star.text = nearby ? "E" : seen ? "·" : "?";
-        star.color = nearby ? new Color32(255, 226, 161, 255) : Color.white;
+        bool unreadMemory = seen && Prop != null && !collected;
+        star.transform.parent.gameObject.SetActive(Clue.door || inSight || unreadMemory);
+        if (plateImage != null) plateImage.color = nearby ? PlateNear : PlateIdle;
+        if (Clue.door)
+        {
+            star.text = nearby ? $"E {Clue.label}" : Clue.label;
+            star.color = nearby ? Highlight : Cream;
+            return;
+        }
+        if (nearby)
+        {
+            star.text = "E";
+            star.color = Highlight;
+        }
+        else if (collected)
+        {
+            star.text = "●";
+            star.color = Muted;
+        }
+        else if (unreadMemory)
+        {
+            star.text = "★";
+            star.color = Highlight;
+        }
+        else if (seen)
+        {
+            star.text = "·";
+            star.color = Muted;
+        }
+        else
+        {
+            star.text = "?";
+            star.color = Cream;
+        }
     }
 }

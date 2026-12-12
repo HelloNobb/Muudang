@@ -36,6 +36,7 @@ public static class ExploreSceneBuilder
         Button submitButton = NewButton("SubmitButton", map.transform, "점괘 내리러 가기", new Vector2(1, 0), new Vector2(-80, 26));
 
         var journal = Plate("Journal", map.transform, new Vector2(-100, -155), new Vector2(420, 38));
+        Place(journal.rectTransform, Vector2.zero, Vector2.one, new Vector2(10, 2), new Vector2(-10, -2));
 
         // 장소 화면
         LocationView locationView = BuildLocationView(canvas, markerPrefab);
@@ -84,24 +85,32 @@ public static class ExploreSceneBuilder
 
         var title = Plate("Title", root, new Vector2(-258, 145), new Vector2(108, 22));
         var progress = Plate("Progress", root, new Vector2(239, 145), new Vector2(146, 22));
-        var tooltip = Plate("Tooltip", root, new Vector2(0, -166), new Vector2(302, 22));
-        var exit = Plate("Exit", root, new Vector2(0, -142), new Vector2(82, 22));
+        var tooltip = Plate("Tooltip", root, new Vector2(0, -166), new Vector2(308, 22));
+        var exit = Plate("Exit", root, new Vector2(0, -142), new Vector2(96, 22));
         ghost.SetAsLastSibling();
 
         // 카드 확인 중에는 이동을 멈추고 E만 받는다.
         RectTransform popup = NewBox("CardPopup", root, new Color(0, 0, 0, 0.8f));
         Place(popup, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        RectTransform box = NewBox("Box", popup, new Color(Panel.r, Panel.g, Panel.b));
+        RectTransform boxFrame = NewBox("BoxFrame", popup, Cream);
+        Round(boxFrame);
+        Place(boxFrame, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-188, -130), new Vector2(188, 130));
+        RectTransform box = NewBox("Box", popup, Plum);
+        Round(box);
         Place(box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-186, -128), new Vector2(186, 128));
+        RectTransform pictureFrame = NewBox("WindowFrame", box, Slot);
+        Place(pictureFrame, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-82, -132), new Vector2(82, -8));
         RectTransform picture = NewBox("Window", box, new Color(0.25f, 0.21f, 0.33f));
         picture.gameObject.AddComponent<RectMask2D>();
         var image = NewBox("Image", picture, Color.white).GetComponent<Image>();
         Place(picture, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-80, -130), new Vector2(80, -10)); // 카드 그림 원본 크기 160×120
         TMP_Text cardTitle = NewText("Title", box, 12, TextAlignmentOptions.Left);
+        cardTitle.color = Cream;
         Place(cardTitle.rectTransform, new Vector2(0, 1), Vector2.one, new Vector2(12, -158), new Vector2(-12, -138));
         TMP_Text cardDescription = NewText("Description", box, 12, TextAlignmentOptions.TopLeft);
+        cardDescription.color = Cream;
         Place(cardDescription.rectTransform, Vector2.zero, Vector2.one, new Vector2(12, 36), new Vector2(-12, -162));
-        var action = Plate("Action", box, new Vector2(0, -101), new Vector2(324, 26));
+        var action = Plate("Action", box, new Vector2(0, -101), new Vector2(332, 26));
         popup.gameObject.SetActive(false);
 
         Wire(view,
@@ -125,16 +134,19 @@ public static class ExploreSceneBuilder
     static TMP_Text Plate(string name, Transform parent, Vector2 position, Vector2 size)
     {
         var rect = NewBox(name, parent, Panel);
+        Round(rect);
         rect.sizeDelta = size;
         rect.anchoredPosition = position;
-        return NewText("Text", rect, 12, TextAlignmentOptions.Center);
+        var text = NewText("Text", rect, 12, TextAlignmentOptions.Center);
+        text.color = Cream;
+        return text;
     }
 
     static GameObject BuildMarker()
     {
         var root = NewRect("PropMarker", null);
         var marker = root.gameObject.AddComponent<PropMarker>();
-        marker.star = Plate("Hint", root, Vector2.zero, new Vector2(16, 16));
+        marker.star = Plate("Hint", root, Vector2.zero, new Vector2(18, 18));
         marker.star.transform.parent.gameObject.AddComponent<FloatBob>();
         return root.gameObject;
     }
@@ -167,9 +179,12 @@ public static class ExploreSceneBuilder
     internal static Button NewButton(string name, Transform parent, string label, Vector2 anchor, Vector2 position)
     {
         RectTransform rect = NewBox(name, parent, ButtonColor);
+        Round(rect);
         rect.GetComponent<Image>().raycastTarget = true;
         Place(rect, anchor, anchor, position - new Vector2(60, 15), position + new Vector2(60, 15));
-        NewText("Text", rect, 12, TextAlignmentOptions.Center).text = label;
+        var text = NewText("Text", rect, 12, TextAlignmentOptions.Center);
+        text.text = label;
+        text.color = Cream;
         return rect.gameObject.AddComponent<Button>();
     }
 
