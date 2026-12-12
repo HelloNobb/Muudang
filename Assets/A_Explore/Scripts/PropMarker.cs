@@ -42,16 +42,11 @@ public class PropMarker : MonoBehaviour
         if (plateImage != null) plateImage.color = active ? PlateNear : PlateIdle;
         if (Clue.door)
         {
-            star.text = nearby ? $"E {Clue.label}" : Clue.label;
+            star.text = Clue.label;
             star.color = active ? Highlight : Cream;
             return;
         }
-        if (nearby)
-        {
-            star.text = "E";
-            star.color = Highlight;
-        }
-        else if (hovered)
+        if (active)
         {
             star.text = unreadMemory ? "★" : collected ? "●" : "?";
             star.color = Highlight;

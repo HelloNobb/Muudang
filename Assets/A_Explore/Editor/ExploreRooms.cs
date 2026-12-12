@@ -9,7 +9,7 @@ internal static class ExploreRooms
 
     static Room Area(string id, string title, params Clue[] clues) => new Room
     {
-        exitLabel = id == "copyroom" ? "사무실로 [E]" : "거실로 [E]",
+        exitLabel = id == "copyroom" ? "사무실로" : "거실로",
         title = title, background = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/{id}.png"), clues = clues
     };
 

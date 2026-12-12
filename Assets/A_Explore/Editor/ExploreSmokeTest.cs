@@ -45,7 +45,7 @@ public static class ExploreSmokeTest
         string initial = label.text;
         submit.onClick.Invoke();
         yield return null;
-        Expect(submit != null && label.text == "장면 없이 가기", "0장으로 떠나기 전 지도에서 확인");
+        Expect(submit != null && label.text == "그대로 점치기", "0장으로 떠나기 전 지도에서 확인");
         var focus = InputSystem.settings.editorInputBehaviorInPlayMode;
         var background = InputSystem.settings.backgroundBehavior;
         InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -67,7 +67,7 @@ public static class ExploreSmokeTest
                 var description = popup.transform.Find("Box/Description").GetComponent<TMP_Text>();
                 var exitText = view.ExitRect.Find("Text").GetComponent<TMP_Text>();
                 Expect(view.GetComponent<Image>().sprite.name == route[0] &&
-                    exitText.text == "지도로 [E]", $"{route[0]} 배경과 탐색 준비");
+                    exitText.text == "지도로", $"{route[0]} 배경과 탐색 준비");
 
                 foreach (var target in route.Skip(1))
                 {
@@ -87,12 +87,12 @@ public static class ExploreSmokeTest
                     if (id == "exit")
                     {
                         if (view.gameObject.activeSelf)
-                            Expect(view.GetComponent<Image>().sprite.name == route[0] && exitText.text == "지도로 [E]", $"{route[0]} 복귀");
+                            Expect(view.GetComponent<Image>().sprite.name == route[0] && exitText.text == "지도로", $"{route[0]} 복귀");
                         continue;
                     }
                     if (door)
                     {
-                        string expectedExit = route[0] == "office" ? "사무실로 [E]" : "거실로 [E]";
+                        string expectedExit = route[0] == "office" ? "사무실로" : "거실로";
                         Expect(view.GetComponent<Image>().sprite.name == id && exitText.text == expectedExit, $"{id} 방 진입과 복귀 문구");
                         continue;
                     }

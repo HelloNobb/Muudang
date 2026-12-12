@@ -74,6 +74,7 @@ public class LocationView : MonoBehaviour
     static readonly Color Highlight = new Color32(255, 226, 161, 255);
     static readonly Color Coral = new Color32(255, 158, 138, 255);
     static readonly Color Ink = new Color32(42, 27, 46, 255);
+    static readonly Color SpiritCyan = new Color(0.62f, 1.32f, 1.32f, 1f); // HDR 발광 시안
 
     readonly List<PropMarker> markers = new();
     readonly HashSet<string> seen = new();
@@ -128,7 +129,9 @@ public class LocationView : MonoBehaviour
     TMP_Text[] choiceButtonLabels;
     GameObject actionPlate;
 
-    // 클릭 리플
+    // 유령 후광·클릭 리플
+    RectTransform ghostGlow;
+    Image ghostGlowImage;
     RectTransform clickRing;
     Image clickRingImage;
     float clickRingAge = 99f;
@@ -148,6 +151,12 @@ public class LocationView : MonoBehaviour
     void EnsureVisuals()
     {
         if (rootCanvas == null) rootCanvas = GetComponentInParent<Canvas>()?.rootCanvas;
+
+        if (ghost != null && ghostGlow == null)
+        {
+            ghostGlow = ghost.Find("Glow") as RectTransform;
+            if (ghostGlow != null) ghostGlowImage = ghostGlow.GetComponent<Image>();
+        }
 
         if (exitPlate == null && exit != null) exitPlate = exit.GetComponent<Image>();
         if (tooltipPlate == null && tooltipText != null && tooltipText.transform.parent != null)
@@ -373,7 +382,7 @@ public class LocationView : MonoBehaviour
         room = System.Array.Find(rooms, r => r.background.name == id);
         bool main = id == location.id;
         titleText.text = room != null ? room.title : location.displayName;
-        exitText.text = main || room == null ? "지도로 [E]" : room.exitLabel;
+        exitText.text = main || room == null ? "지도로" : room.exitLabel;
         var bgSprite = main && location.background != null ? location.background : room?.background;
         if (background != null) background.sprite = bgSprite;
         if (roomBackground != null) roomBackground.sprite = bgSprite;
@@ -466,6 +475,14 @@ public class LocationView : MonoBehaviour
         {
             flashAlpha = Mathf.Max(0f, flashAlpha - dt * 1.4f);
             spiritFlash.color = new Color(0.84f, 0.96f, 0.95f, flashAlpha);
+        }
+
+        // 유령 뒤 시안 후광 호흡 (URP Bloom 연동)
+        if (ghostGlow != null && ghostGlowImage != null)
+        {
+            float wave = 0.5f + 0.5f * Mathf.Sin(Time.time * 2.6f);
+            ghostGlow.localScale = Vector3.one * (0.94f + 0.12f * wave);
+            ghostGlowImage.color = new Color(SpiritCyan.r, SpiritCyan.g, SpiritCyan.b, 0.32f + 0.16f * wave);
         }
 
         // 2.5D 카메라 팔로우 패럴랙스 + 미세 흔들림
@@ -711,7 +728,7 @@ public class LocationView : MonoBehaviour
 
     void DoExit()
     {
-        if (room == null || room.background.name == location.id) returnToMap();
+        if (room == null || location == null || room.background.name == location.id) returnToMap?.Invoke();
         else
         {
             var entry = System.Array.Find(rooms, r => r.background.name == location.id);
@@ -764,17 +781,17 @@ public class LocationView : MonoBehaviour
         bool depleted = GameState.Instance != null && GameState.Instance.SpiritCurrent <= 0;
         if (focus == null)
         {
-            if (hoveredExit) tooltipText.text = $"클릭: {exitText.text}";
+            if (hoveredExit) tooltipText.text = exitText.text;
             else tooltipText.text = atExit ? exitText.text
-                : depleted ? "영적능력 소진!   ESC 지도 → 점괘 내리러 가기"
-                : "클릭으로 이동   물건 클릭으로 조사   ESC 지도";
+                : depleted ? "영적능력 소진 · 지도로 나가기"
+                : "물건을 눌러 살펴보세요";
         }
-        else if (focus.Clue.door) tooltipText.text = $"[클릭 / E] {focus.Clue.label} 들어가기";
+        else if (focus.Clue.door) tooltipText.text = $"{focus.Clue.label} 들어가기";
         else if (focus.Prop != null && cards != null && cards.Contains(focus.Prop.card))
-            tooltipText.text = $"[클릭 / E] {focus.Clue.label}  기억 다시 보기";
+            tooltipText.text = $"{focus.Clue.label} · 기억 다시 보기";
         else if (focus.Prop != null && seen.Contains(focus.Clue.id))
-            tooltipText.text = $"[클릭 / E] {focus.Clue.label}  기억 보기";
-        else tooltipText.text = $"[클릭 / E] {focus.Clue.label}  " + (seen.Contains(focus.Clue.id) ? "다시 보기" : "살펴보기");
+            tooltipText.text = $"{focus.Clue.label} · 기억 보기";
+        else tooltipText.text = $"{focus.Clue.label} " + (seen.Contains(focus.Clue.id) ? "다시 보기" : "살펴보기");
     }
 
     void RefreshProgress()
@@ -854,7 +871,7 @@ public class LocationView : MonoBehaviour
         if (linked) cardTitle.text += $"   <color=#FFE2A1>단서 연결  {prop.spiritCost} → {cost}</color>";
         if (state.SpiritCurrent < cost)
         {
-            UpdateChoiceBar($"영적능력 부족  {state.SpiritCurrent}/{cost}");
+            UpdateChoiceBar($"영적능력 부족 ({state.SpiritCurrent}/{cost})");
             return;
         }
         mode = Popup.Memory;
@@ -865,7 +882,7 @@ public class LocationView : MonoBehaviour
     {
         if (choiceButtons == null)
         {
-            actionText.text = string.IsNullOrEmpty(notice) ? "[E] 닫기" : $"{notice}    [E] 닫기";
+            actionText.text = string.IsNullOrEmpty(notice) ? "닫기" : $"{notice} · 닫기";
             return;
         }
 
@@ -873,7 +890,7 @@ public class LocationView : MonoBehaviour
 
         if (mode == Popup.Close)
         {
-            string closeLabel = string.IsNullOrEmpty(notice) ? "닫기 [E]" : $"{notice} · 닫기";
+            string closeLabel = string.IsNullOrEmpty(notice) ? "닫기" : $"{notice} · 닫기";
             SetChoiceButton(0, true, closeLabel, selected: true);
             for (int i = 1; i < choiceButtons.Length; i++) SetChoiceButton(i, false, "", false);
             return;
@@ -935,7 +952,7 @@ public class LocationView : MonoBehaviour
         if (!state.TrySpendSpirit(cost))
         {
             mode = Popup.Close;
-            UpdateChoiceBar("영적능력이 부족하다");
+            UpdateChoiceBar("영적능력이 부족해요");
             TriggerErrorFeedback();
             return;
         }
@@ -959,7 +976,7 @@ public class LocationView : MonoBehaviour
             cardImage.SetNativeSize();
             cardImage.rectTransform.anchoredPosition = Vector2.zero;
         }
-        actionText.text = "[E] 닫기";
+        actionText.text = "닫기";
         UpdateChoiceBar(null);
 
         // 홀로 기억 카드. 새로 얻었으면 돌다가 짠 하고 나타나며 화면이 번쩍인다.

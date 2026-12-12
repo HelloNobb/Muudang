@@ -8,10 +8,10 @@ using UnityEngine.Rendering.Universal;
 [RequireComponent(typeof(Camera))]
 public class AtmosphereVolume : MonoBehaviour
 {
-    [SerializeField] float baseBloomIntensity = 0.34f;
-    [SerializeField] float bloomThreshold = 0.86f;
-    [SerializeField] float bloomScatter = 0.64f;
-    [SerializeField] float vignetteIntensity = 0.19f;
+    [SerializeField] float baseBloomIntensity = 0.24f;
+    [SerializeField] float bloomThreshold = 0.96f;
+    [SerializeField] float bloomScatter = 0.60f;
+    [SerializeField] float vignetteIntensity = 0.17f;
 
     static AtmosphereVolume active;
 
@@ -63,8 +63,8 @@ public class AtmosphereVolume : MonoBehaviour
             vignette.smoothness.Override(0.48f);
 
             var color = runtimeProfile.Add<ColorAdjustments>(true);
-            color.contrast.Override(5f);
-            color.saturation.Override(6f);
+            color.contrast.Override(0f);
+            color.saturation.Override(3f);
         }
         volume.sharedProfile = runtimeProfile;
     }

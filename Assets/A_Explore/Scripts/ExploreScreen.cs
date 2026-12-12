@@ -117,8 +117,8 @@ public class ExploreScreen : MonoBehaviour
         spiritBanner.SetActive(spiritDepleted);
         if (!spiritDepleted) return;
         spiritBannerText.text = mapPanel.activeSelf
-            ? "<color=#FFD37A>영적능력 소진!</color>  모은 장면으로 점괘를 내리러 가자"
-            : "<color=#FFD37A>영적능력 소진!</color>  ESC로 지도에 나가 점괘를 내리자";
+            ? "<color=#FFD37A>영적능력 소진</color> · 모은 장면으로 점치러 가기"
+            : "<color=#FFD37A>영적능력 소진</color> · 지도로 나가 점치러 가기";
     }
 
     // 남은 시간을 줄이고, 경고를 켜고, 0이 되면 Submit으로 보낸다.
@@ -173,11 +173,10 @@ public class ExploreScreen : MonoBehaviour
         submitLabel.text = submitText;
         var state = GameState.Instance;
         string lead = spiritDepleted
-            ? "<color=#FFD37A>영적능력이 모두 소진됐다.</color> 모은 장면으로 점괘를 내려 보자!"
-            : state.CurrentEpisode.id == "ep1" ? locationView.Lead() : "조사할 장소를 선택하세요.";
+            ? "<color=#FFD37A>영적능력을 다 썼어요.</color> 모은 장면으로 점치러 가 볼까요?"
+            : state.CurrentEpisode.id == "ep1" ? locationView.Lead() : "조사할 장소를 눌러 보세요.";
         int count = state.CollectedCards.Count;
-        string tip = count == 0 ? "    건물 클릭 → 물건 클릭으로 조사·기억 보기" : "";
-        journal.text = $"<color=#FFE2A1>조사 수첩    장면 {count}장{tip}</color>\n{lead}";
+        journal.text = $"<color=#FFE2A1>단서 메모 · 장면 {count}장</color>\n{lead}";
         RefreshSpiritBanner();
     }
 
@@ -186,8 +185,8 @@ public class ExploreScreen : MonoBehaviour
         if (GameState.Instance.CollectedCards.Count == 0 && !confirmEmpty)
         {
             confirmEmpty = true;
-            submitLabel.text = "장면 없이 가기";
-            journal.text = "<color=#FFE2A1>모은 장면이 없어요. 지금 떠나면 탐색이 끝납니다.</color>\n장소로 들어가 물건을 클릭해 조사하고 기억을 모으세요.";
+            submitLabel.text = "그대로 점치기";
+            journal.text = "<color=#FFE2A1>아직 모은 장면이 없어요</color>\n장소를 눌러 단서를 먼저 찾아볼까요?";
             return;
         }
         GoToSubmit();

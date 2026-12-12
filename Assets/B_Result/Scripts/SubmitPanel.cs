@@ -128,7 +128,7 @@ public class SubmitPanel : MonoBehaviour
         hint.color = new Color32(184, 169, 201, 255);
         hint.alignment = TextAlignmentOptions.Center;
         hint.raycastTarget = false;
-        hint.text = "[ESC / 클릭] 닫기";
+        hint.text = "눌러서 닫기";
     }
 
     void CloseDetail()

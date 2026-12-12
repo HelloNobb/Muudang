@@ -14,8 +14,8 @@ public class HubScreen : MonoBehaviour
     [SerializeField] RectTransform room;
     [SerializeField] Image customerPrefab;
     [SerializeField] Sprite[] customerSprites;           // 비어 있으면 프리팹 모양 그대로
-    [SerializeField] Vector2 queueFront = new Vector2(0, -150); // 맨 앞 손님 위치(화면 중심 기준 픽셀, 문 앞)
-    [SerializeField] Vector2 queueSpacing = new Vector2(34, 0);
+    [SerializeField] Vector2 queueFront = new Vector2(0, -154); // 맨 앞 손님 위치(화면 중심 기준 픽셀, 닫힌 문 앞)
+    [SerializeField] Vector2 queueSpacing = new Vector2(30, 0);
     [SerializeField] int minCustomers = 1;               // TODO(기획)
     [SerializeField] int reputationPerCustomer = 10;     // TODO(기획): 평판 몇마다 한 명 더
     [SerializeField] int maxCustomers = 6;               // TODO(기획)
@@ -28,6 +28,14 @@ public class HubScreen : MonoBehaviour
     [SerializeField] float walkSpeed = 90f;                   // 초당 기준 픽셀
     [SerializeField] Sprite[] clientWalkBackFrames;           // 방석까지 걸어갈 때 뒷모습. 0번은 멈춰 선 모습
     [SerializeField] float walkFramesPerSecond = 8f;
+
+    [Header("문 열림 연출")]
+    [SerializeField] RectTransform doorLeft;
+    [SerializeField] RectTransform doorRight;
+    [SerializeField] Image doorLight;
+    [SerializeField] float doorOpenSeconds = 0.42f;
+    [SerializeField] float doorSlidePixels = 30f;
+    [SerializeField] float afterDoorOpenSeconds = 0.08f;
 
     [Header("의뢰 듣기(무당 시점)")]
     [SerializeField] GameObject requestView;
@@ -50,6 +58,7 @@ public class HubScreen : MonoBehaviour
     [SerializeField] float finalFadeSeconds = 1.5f;
 
     Image frontCustomer;
+    readonly System.Collections.Generic.List<RectTransform> waitingCustomers = new();
 
     // Boot를 거치지 않고 실행했으면 GameState를 만든다.
     void Awake()
@@ -71,9 +80,10 @@ public class HubScreen : MonoBehaviour
             }
             customer.rectTransform.anchoredPosition = queueFront + queueSpacing * i;
             if (i == 0) frontCustomer = customer;
+            else waitingCustomers.Add(customer.rectTransform);
         }
 
-        queueText.text = $"줄 선 손님 {count}명";
+        queueText.text = $"대기 손님 {count}명";
         requestButton.interactable = count > 0;
         requestButton.onClick.AddListener(() => StartCoroutine(TakeRequest()));
         requestView.SetActive(false);
@@ -86,7 +96,18 @@ public class HubScreen : MonoBehaviour
     IEnumerator TakeRequest()
     {
         requestButton.gameObject.SetActive(false);
+        if (queueText != null)
+        {
+            var badge = queueText.transform.parent != null && queueText.transform.parent.name == "QueuePlate"
+                ? queueText.transform.parent.gameObject
+                : queueText.gameObject;
+            badge.SetActive(false);
+        }
+        yield return OpenDoor();
+        if (afterDoorOpenSeconds > 0f) yield return new WaitForSeconds(afterDoorOpenSeconds);
+        if (waitingCustomers.Count > 0) StartCoroutine(AdvanceQueue());
         yield return WalkToCushion();
+        yield return new WaitForSeconds(0.12f);
 
         yield return fader.Fade(1f, sceneFadeSeconds);
         requestView.SetActive(true);
@@ -108,6 +129,59 @@ public class HubScreen : MonoBehaviour
         yield return fader.Fade(1f, finalFadeSeconds);
         GameState.Instance.StartEpisode(episode);
         GameFlow.GoTo(Phase.Explore);
+    }
+
+    // 닫힌 한지 미닫이문이 좌우로 부드럽게 열리며 실내의 따뜻한 불빛이 돌계단으로 번진다.
+    IEnumerator OpenDoor()
+    {
+        if (doorLeft == null && doorRight == null) yield break;
+        GameAudio.Play("door");
+        Vector2 leftStart = doorLeft != null ? doorLeft.anchoredPosition : Vector2.zero;
+        Vector2 rightStart = doorRight != null ? doorRight.anchoredPosition : Vector2.zero;
+        Color lightColor = doorLight != null ? doorLight.color : Color.clear;
+
+        float duration = Mathf.Max(0.05f, doorOpenSeconds);
+        for (float time = 0f; time < duration; time += Time.deltaTime)
+        {
+            float t = Mathf.Clamp01(time / duration);
+            // 살짝 걸렸다가 부드럽게 미끄러져 열리는 한옥 미닫이문 감속 곡선
+            float eased = 1f - Mathf.Pow(1f - t, 3f);
+            float offset = Mathf.Round(eased * doorSlidePixels);
+            if (doorLeft != null) doorLeft.anchoredPosition = leftStart + Vector2.left * offset;
+            if (doorRight != null) doorRight.anchoredPosition = rightStart + Vector2.right * offset;
+            if (doorLight != null) doorLight.color = new Color(lightColor.r, lightColor.g, lightColor.b, 0.32f * eased);
+            yield return null;
+        }
+        if (doorLeft != null) doorLeft.anchoredPosition = leftStart + Vector2.left * doorSlidePixels;
+        if (doorRight != null) doorRight.anchoredPosition = rightStart + Vector2.right * doorSlidePixels;
+        if (doorLight != null) doorLight.color = new Color(lightColor.r, lightColor.g, lightColor.b, 0.32f);
+    }
+
+    // 앞 손님이 들어가면 대기 중인 뒷손님들도 자연스럽게 한 칸씩 앞으로 다가선다.
+    IEnumerator AdvanceQueue()
+    {
+        yield return new WaitForSeconds(0.28f);
+        var starts = new Vector2[waitingCustomers.Count];
+        var targets = new Vector2[waitingCustomers.Count];
+        for (int i = 0; i < waitingCustomers.Count; i++)
+        {
+            starts[i] = waitingCustomers[i].anchoredPosition;
+            targets[i] = starts[i] - queueSpacing;
+        }
+        const float stepSeconds = 0.45f;
+        for (float time = 0f; time < stepSeconds; time += Time.deltaTime)
+        {
+            float t = Mathf.SmoothStep(0f, 1f, time / stepSeconds);
+            for (int i = 0; i < waitingCustomers.Count; i++)
+            {
+                if (waitingCustomers[i] == null) continue;
+                Vector2 p = Vector2.Lerp(starts[i], targets[i], t);
+                waitingCustomers[i].anchoredPosition = new Vector2(Mathf.Round(p.x), Mathf.Round(p.y));
+            }
+            yield return null;
+        }
+        for (int i = 0; i < waitingCustomers.Count; i++)
+            if (waitingCustomers[i] != null) waitingCustomers[i].anchoredPosition = targets[i];
     }
 
     // 맨 앞 손님을 뒷모습 걷기 프레임을 넘기며 방석까지 정수 픽셀 단위로 걷게 한다.

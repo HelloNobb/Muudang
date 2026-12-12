@@ -32,16 +32,36 @@ public static class HubSceneBuilder
         var screen = canvas.gameObject.AddComponent<HubScreen>();
 
         RectTransform room = ArtImage("Room", canvas, "room.png", Vector2.zero, new Vector2(640, 360)).rectTransform;
-        Bob(ArtImage("Ghost", room, "ghost.png", new Vector2(0, 110), new Vector2(40, 48)), 3f, 2f);
-        Breathe(ArtImage("Shaman", room, "shaman.png", new Vector2(0, 50), new Vector2(48, 48)), 1.2f);
-        ArtImage("SmallTable", room, "small_table.png", new Vector2(0, 18), new Vector2(40, 16));
-        ArtImage("Bubble", room, "bubble.png", new Vector2(36, 72), new Vector2(28, 18));
-        RectTransform cushion = ArtImage("Cushion", room, "cushion.png", new Vector2(0, -50), new Vector2(32, 16)).rectTransform;
+        Bob(ArtImage("Ghost", room, "ghost.png", new Vector2(0, 72), new Vector2(40, 48)), 3f, 2f);
+        Breathe(ArtImage("Shaman", room, "shaman.png", new Vector2(0, 24), new Vector2(48, 48)), 1.2f);
+        ArtImage("SmallTable", room, "small_table.png", new Vector2(0, -4), new Vector2(40, 16));
+        ArtImage("Bubble", room, "bubble.png", new Vector2(36, 46), new Vector2(28, 18));
+        RectTransform cushion = ArtImage("Cushion", room, "cushion.png", new Vector2(0, -34), new Vector2(32, 16)).rectTransform;
 
-        Button requestButton = NewButton("RequestButton", canvas, "의뢰받기", new Vector2(0.5f, 0.5f), new Vector2(255, -80));
-        TMP_Text queueText = NewText("QueueText", canvas, 12, TextAlignmentOptions.Center);
-        queueText.gameObject.AddComponent<Outline>();
-        Place(queueText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(195, -120), new Vector2(315, -100));
+        // 닫힌 미닫이문(의뢰받기 시 좌우로 부드럽게 열리며 따뜻한 실내 빛이 돌계단으로 새어 나온다).
+        RectTransform doorMask = NewRect("DoorMask", room);
+        doorMask.sizeDelta = new Vector2(70, 77);
+        doorMask.anchoredPosition = new Vector2(-0.5f, -100f);
+        doorMask.gameObject.AddComponent<RectMask2D>();
+        ArtImage("DoorOpening", doorMask, "door_opening.png", Vector2.zero, new Vector2(70, 77));
+        RectTransform doorLeft = ArtImage("DoorLeft", doorMask, "door_left.png", new Vector2(-17.5f, 0f), new Vector2(35, 77)).rectTransform;
+        RectTransform doorRight = ArtImage("DoorRight", doorMask, "door_right.png", new Vector2(17f, 0f), new Vector2(36, 77)).rectTransform;
+
+        RectTransform doorLightRect = NewBox("DoorLight", room, new Color(1.18f, 0.96f, 0.56f, 0f));
+        Image doorLight = doorLightRect.GetComponent<Image>();
+        doorLight.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/B_Result/Art/UI/fx_lantern_glow.png");
+        doorLightRect.sizeDelta = new Vector2(104, 48);
+        doorLightRect.anchoredPosition = new Vector2(0f, -142f);
+
+        // 오른쪽 아래 구석(손님 6명 대기줄 x<=166 오른쪽 바깥)에 대기 인원 배지와 의뢰받기 버튼을 묶어 둔다.
+        Button requestButton = NewButton("RequestButton", canvas, "의뢰받기", new Vector2(1, 0), new Vector2(-72, 24));
+        RectTransform queuePlate = NewBox("QueuePlate", canvas, new Color(1f, 1f, 1f, 0.86f));
+        Skin(queuePlate, "plate_dark");
+        queuePlate.anchorMin = queuePlate.anchorMax = new Vector2(1, 0);
+        queuePlate.sizeDelta = new Vector2(120, 20);
+        queuePlate.anchoredPosition = new Vector2(-72, 52);
+        TMP_Text queueText = NewText("QueueText", queuePlate, 12, TextAlignmentOptions.Center);
+        queueText.color = Cream;
 
         RectTransform requestView = ArtImage("RequestView", canvas, "request_room.png", Vector2.zero, new Vector2(640, 360)).rectTransform;
         Breathe(ArtImage("Client", requestView, "portrait_client.png", new Vector2(0, 0), new Vector2(128, 160)), 1.4f); // 아래 끝이 탁자 뒤에 숨도록 둔다
@@ -72,6 +92,9 @@ public static class HubSceneBuilder
             ("queueText", queueText),
             ("requestButton", requestButton),
             ("cushion", cushion),
+            ("doorLeft", doorLeft),
+            ("doorRight", doorRight),
+            ("doorLight", doorLight),
             ("requestView", requestView.gameObject),
             ("dialogue", dialogue),
             ("note", note),

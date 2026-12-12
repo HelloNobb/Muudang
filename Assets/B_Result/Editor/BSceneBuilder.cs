@@ -127,7 +127,7 @@ public static class BSceneBuilder
         Place(guide, Vector2.zero, Vector2.zero, new Vector2(8, 117), new Vector2(416, 134));
         var guideText = NewText("Text", guide, 12, TextAlignmentOptions.Center);
         guideText.color = Cream;
-        guideText.text = "마우스를 올려 미리보기 · 드래그나 우클릭으로 아래 칸에 제출";
+        guideText.text = "카드를 아래 칸에 올려주세요 (우클릭 빠른 제출)";
 
         // 상세 보기: 탐색의 기억 카드와 같은 홀로 카드(176×246). 아래 16픽셀은 닫기 안내 자리다.
         RectTransform detail = NewSolid("Detail", root, Plum);
@@ -147,14 +147,14 @@ public static class BSceneBuilder
         Place(confirmBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-176, -60), new Vector2(176, 68));
         TMP_Text message = NewText("Text", confirm, 24, TextAlignmentOptions.Center);
         message.color = Yellow;
-        message.text = "정말 아무것도 안 전할까?";
+        message.text = "장면 없이 점칠까요?";
         Place(message.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 18), new Vector2(0, 58));
         TMP_Text reason = NewText("Reason", confirm, 12, TextAlignmentOptions.Center);
         reason.color = Cream;
-        reason.text = "아래 칸에 놓은 장면이 없어 근거 없이 점을 친다.";
+        reason.text = "근거가 없으면 점괘가 빗나갈 수 있어요.";
         Place(reason.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 0), new Vector2(0, 16));
-        panel.confirmYes = NewButton("Yes", confirm, "그래, 안 전한다", new Vector2(0.5f, 0.5f), new Vector2(-70, -26), ButtonStyle.Crimson);
-        panel.confirmNo = NewButton("No", confirm, "다시 고른다", new Vector2(0.5f, 0.5f), new Vector2(70, -26), ButtonStyle.Secondary);
+        panel.confirmYes = NewButton("Yes", confirm, "그대로 점치기", new Vector2(0.5f, 0.5f), new Vector2(-70, -26), ButtonStyle.Crimson);
+        panel.confirmNo = NewButton("No", confirm, "돌아가기", new Vector2(0.5f, 0.5f), new Vector2(70, -26), ButtonStyle.Secondary);
         return panel;
     }
 

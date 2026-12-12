@@ -37,7 +37,7 @@ public static class ExploreSceneBuilder
 
         // 지도 화면
         var map = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(BMapBuilder.MapPath), canvas);
-        Button submitButton = NewButton("SubmitButton", map.transform, "점괘 내리러 가기", new Vector2(1, 0), new Vector2(-80, 26), ButtonStyle.Crimson);
+        Button submitButton = NewButton("SubmitButton", map.transform, "점치러 가기", new Vector2(1, 0), new Vector2(-80, 26), ButtonStyle.Crimson);
 
         var journal = Plate("Journal", map.transform, new Vector2(-100, -155), new Vector2(414, 38), 0.88f);
         Place(journal.rectTransform, Vector2.zero, Vector2.one, new Vector2(12, 3), new Vector2(-12, -3));
@@ -49,7 +49,7 @@ public static class ExploreSceneBuilder
         PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HudPrefabPath), canvas);
         TMP_Text timerText = Plate("TimerPlate", canvas, new Vector2(0, 144), new Vector2(108, 19), 0.82f);
         TMP_Text warning = NewText("TimeWarning", canvas, 12, TextAlignmentOptions.Center);
-        warning.text = "시간이 얼마 남지 않았다!";
+        warning.text = "시간이 얼마 남지 않았어요!";
         warning.color = WarningColor;
         warning.gameObject.AddComponent<Outline>();
         Place(warning.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-150, -68), new Vector2(150, -48));
@@ -94,6 +94,14 @@ public static class ExploreSceneBuilder
 
         var ghost = NewRect("Ghost", world);
         ghost.sizeDelta = new Vector2(44, 52); // 비행 프레임 크기
+        var shadow = NewBox("Shadow", ghost, new Color(1f, 1f, 1f, 0.36f));
+        shadow.GetComponent<Image>().sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/B_Result/Art/UI/fx_shadow.png");
+        shadow.sizeDelta = new Vector2(26, 7);
+        shadow.anchoredPosition = new Vector2(0, -24);
+        var glow = NewBox("Glow", ghost, new Color(0.62f, 1.32f, 1.32f, 0.42f));
+        glow.GetComponent<Image>().sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/B_Result/Art/UI/fx_ghost_glow.png");
+        glow.sizeDelta = new Vector2(96, 96);
+        glow.anchoredPosition = Vector2.zero;
         var body = NewBox("Body", ghost, Color.white).GetComponent<Image>();
         body.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(MiniArtFolder + "/ghost_fly_0_0.png");
         body.SetNativeSize();
@@ -101,7 +109,7 @@ public static class ExploreSceneBuilder
 
         var title = Plate("Title", root, new Vector2(-262, 144), new Vector2(102, 19), 0.82f);
         var progress = Plate("Progress", root, new Vector2(242, 144), new Vector2(140, 19), 0.82f);
-        var tooltip = Plate("Tooltip", root, new Vector2(0, -168), new Vector2(304, 18), 0.78f);
+        var tooltip = Plate("Tooltip", root, new Vector2(0, -168), new Vector2(240, 18), 0.78f);
 
         // 카드 확인 중에는 이동을 멈추고 클릭·키보드 입력을 받는다.
         RectTransform popup = NewBox("CardPopup", root, new Color(0, 0, 0, 0.8f));
@@ -132,7 +140,7 @@ public static class ExploreSceneBuilder
         var memoryCard = (HoloCard)PrefabUtility.InstantiatePrefab(HoloCardBuilder.BuildPrefab(), memoryView);
         ((RectTransform)memoryCard.transform).anchoredPosition = new Vector2(0, 12);
         TMP_Text memoryHint = NewText("Hint", memoryView, 12, TextAlignmentOptions.Center);
-        memoryHint.text = "[클릭 / E / ESC] 닫기";
+        memoryHint.text = "아무 곳이나 눌러 닫기";
         memoryHint.color = new Color32(184, 169, 201, 255);
         Place(memoryHint.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, -144), new Vector2(0, -128));
         memoryView.gameObject.SetActive(false);
