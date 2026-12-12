@@ -7,6 +7,7 @@ using UnityEngine;
 public static class BootSceneMenu
 {
     const string BootScenePath = "Assets/A_Explore/Scenes/Boot.unity";
+    const string HubScenePath = "Assets/A_Explore/Scenes/Hub.unity";
     const string ExploreScenePath = "Assets/A_Explore/Scenes/Explore.unity";
     const string GameStatePrefabPath = "Assets/A_Explore/Prefab/GameState.prefab";
 
@@ -30,17 +31,18 @@ public static class BootSceneMenu
         Debug.Log("Boot 씬 세팅 완료");
     }
 
-    // Boot를 0번, Explore를 1번에 두고 나머지 등록 씬은 뒤에 유지한다. SampleScene은 뺀다.
+    // Boot, Hub, Explore를 앞에 두고 나머지 등록 씬은 뒤에 유지한다. SampleScene은 뺀다.
     static void SetBuildScenes()
     {
         var scenes = new List<EditorBuildSettingsScene>
         {
             new EditorBuildSettingsScene(BootScenePath, true),
+            new EditorBuildSettingsScene(HubScenePath, true),
             new EditorBuildSettingsScene(ExploreScenePath, true),
         };
         foreach (var existing in EditorBuildSettings.scenes)
         {
-            if (existing.path == BootScenePath || existing.path == ExploreScenePath) continue;
+            if (existing.path == BootScenePath || existing.path == HubScenePath || existing.path == ExploreScenePath) continue;
             if (existing.path.EndsWith("SampleScene.unity")) continue;
             scenes.Add(existing);
         }

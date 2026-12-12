@@ -28,9 +28,7 @@ public class ExploreScreen : MonoBehaviour
     // Boot를 거치지 않고 실행했으면 GameState를 만들고 첫 에피소드를 시작한다.
     void Awake()
     {
-        if (GameState.Instance != null) return;
-        Instantiate(gameStatePrefab);
-        GameState.Instance.StartEpisode(GameState.Instance.Episodes[0]);
+        GameStateLoader.EnsureLoaded(gameStatePrefab);
     }
 
     // 에피소드 장소를 지도 위치에 버튼으로 깔고 지도 화면으로 시작한다.
