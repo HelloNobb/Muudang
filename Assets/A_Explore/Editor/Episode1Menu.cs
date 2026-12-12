@@ -7,7 +7,8 @@ using UnityEngine;
 public static class Episode1Menu
 {
     const string Folder = "Assets/_Shared/Data/Episodes/Ep1";
-    const string CardArtFolder = "Assets/A_Explore/Art/Objects"; // 장면 카드 그림. 파일명 = 소품 id
+    const string SceneArtFolder = "Assets/A_Explore/Art/Explore/Scenes"; // 장면 카드 그림 160×120. 파일명 = 소품 id
+    const string ClueArtFolder = "Assets/A_Explore/Art/Explore/Clues";   // 장면 그림이 없는 카드에 대신 쓰는 160×120 단서 그림
 
     static readonly (string id, string name)[] Locations =
     {
@@ -58,10 +59,11 @@ public static class Episode1Menu
         {
             var card = LoadOrCreate<SceneCardData>($"Card_{row.id}");
             card.id = row.id;
-            card.title = row.name; // TODO(기획): 카드 제목
+            card.title = row.name;
             card.description = row.scene;
             card.type = row.type;
-            card.image = AssetDatabase.LoadAssetAtPath<Sprite>($"{CardArtFolder}/{row.id}.png");
+            card.image = AssetDatabase.LoadAssetAtPath<Sprite>($"{SceneArtFolder}/{row.id}.png")
+                      ?? AssetDatabase.LoadAssetAtPath<Sprite>($"{ClueArtFolder}/{row.id}.png");
             cards[row.id] = card;
 
             var location = locations[row.location];
@@ -77,10 +79,10 @@ public static class Episode1Menu
 
         var episode = LoadOrCreate<EpisodeData>("Episode1");
         episode.id = "ep1";
-        episode.clientName = "의뢰인"; // TODO(기획): 이름 미정
-        episode.birthDate = "1992년 3월 14일"; // TODO(기획): 임시
+        episode.clientName = "박지혜";
+        episode.birthDate = "1992년 3월 14일";
         episode.question = Question;
-        episode.requestLines = new List<string> // TODO(기획): 의뢰 대사
+        episode.requestLines = new List<string>
         {
             "무당: 어서 오시게. 신령님 앞이니 편히 말해 보게.",
             "의뢰인: 남편이 2주 전부터 밤마다 야근이라며 늦게 들어와요.",
@@ -90,12 +92,11 @@ public static class Episode1Menu
             "의뢰인: 1992년 3월 14일이에요.",
         };
         episode.locations = locations;
-        episode.timeLimitSeconds = 90f;
+        episode.timeLimitSeconds = 180f;
         episode.requiredEvidence = new List<SceneCardData>();
         foreach (var id in RequiredEvidenceIds) episode.requiredEvidence.Add(cards[id]);
         episode.results = new List<VerdictResult>
         {
-            // TODO(기획): 의뢰인 반응 대사는 임시
             Result(Verdict.FactWithEvidence, 100, 10, 20, "바람은 무슨. 가방에 커피 쏟아 놓고, 수선집 사장한테 팔십만 원 주고 빌러 다니는 중이여.",
                 "의뢰인: ....", "의뢰인: 헉!!! 그러고 보니 요즘 그 가방이 안 보였어요...", "의뢰인: 맞는 것 같아요! 신령님, 감사합니다!"),
             Result(Verdict.Fact, 60, 5, 10, "바람은 아니여. 뭘 숨기긴 하는디, 여자 문제는 아녀.",

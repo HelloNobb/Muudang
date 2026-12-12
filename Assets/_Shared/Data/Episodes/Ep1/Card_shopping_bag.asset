@@ -15,5 +15,5 @@ MonoBehaviour:
   id: shopping_bag
   title: "\uBA85\uD488 \uC1FC\uD551\uBC31"
   description: "\uC5B4\uB450\uC6B4 \uBC30\uACBD, \uB0A8\uD3B8\uC774 \uD55C \uC5EC\uC131\uACFC \uB9C8\uC8FC \uC549\uC544 \uC2EC\uAC01\uD558\uAC8C \uB300\uD654"
-  image: {fileID: 21300000, guid: 372302d8d4bc241a6a21af5b0aa66eb9, type: 3}
+  image: {fileID: 21300000, guid: 0e232435eb92b428faa1ea921a5aef83, type: 3}
   type: 1

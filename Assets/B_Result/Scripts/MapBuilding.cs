@@ -18,8 +18,8 @@ public class MapBuilding : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
     public LocationData Location { get; private set; }
 
-    static readonly Color TagCream = new Color32(255, 246, 230, 255);
-    static readonly Color TagHover = new Color32(255, 211, 122, 255);
+    static readonly Color TagCream = Color.white;
+    static readonly Color TagHover = new Color32(255, 226, 161, 255);
 
     MapView.Place place;
     Image nameTagImage;

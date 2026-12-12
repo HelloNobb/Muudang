@@ -10,14 +10,22 @@ public class EndingScreen : MonoBehaviour
     public TMP_Text statsText;
     public TMP_Text closingText;
     public Button restartButton;
-    [TextArea] public string closingLine = "신령님의 하루는 내일도 계속된다."; // TODO(기획)
+    [TextArea] public string goodClosingLine = "용한 신령님이라는 소문이 골목 끝까지 퍼졌다.";
+    [TextArea] public string closingLine = "신령님의 하루는 내일도 계속된다.";
+    [TextArea] public string badClosingLine = "점집 문 앞이 한산해졌다. 내일은 진짜를 봐야 한다.";
 
     void Start()
     {
-        closingText.text = closingLine;
         restartButton.onClick.AddListener(Restart);
-        if (GameState.Instance == null) return;
-        statsText.text = $"최종 복채  {GameState.Instance.Money}\n최종 평판  {GameState.Instance.Reputation}";
+        if (GameState.Instance == null)
+        {
+            closingText.text = closingLine;
+            return;
+        }
+        int money = GameState.Instance.Money;
+        int rep = GameState.Instance.Reputation;
+        statsText.text = $"최종 복채  {money}\n최종 평판  {rep}";
+        closingText.text = rep > 0 ? goodClosingLine : rep < 0 ? badClosingLine : closingLine;
     }
 
     void Update()

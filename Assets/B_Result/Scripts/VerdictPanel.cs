@@ -47,6 +47,7 @@ public class VerdictPanel : MonoBehaviour
         if (GameState.Instance == null) return;
 
         EpisodeData episode = GameState.Instance.CurrentEpisode;
+        if (phone != null) phone.gameObject.SetActive(episode.delayedOutcome);
         Verdict verdict = Judge.Evaluate(submitPanel.Submitted, episode);
         result = episode.results.Find(r => r.verdict == verdict);
         if (result == null)

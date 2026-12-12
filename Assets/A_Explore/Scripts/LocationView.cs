@@ -72,6 +72,9 @@ public class LocationView : MonoBehaviour
     RectTransform popupBox, popupFrame;
     Vector2 popupBoxBasePos, popupFrameBasePos;
     float shakeTime;
+    ExploreAmbience ambience;
+    Image exitPlate;
+    GameObject tooltipPlate;
 
     void EnsureVisuals()
     {
@@ -81,6 +84,14 @@ public class LocationView : MonoBehaviour
             if (popupBox != null) popupBoxBasePos = popupBox.anchoredPosition;
             popupFrame = cardPopup.transform.Find("BoxFrame") as RectTransform;
             if (popupFrame != null) popupFrameBasePos = popupFrame.anchoredPosition;
+        }
+        if (exitPlate == null && exit != null) exitPlate = exit.GetComponent<Image>();
+        if (tooltipPlate == null && tooltipText != null && tooltipText.transform.parent != null)
+            tooltipPlate = tooltipText.transform.parent.gameObject;
+        if (ambience == null)
+        {
+            // 배경 바로 위, PropArea 아래에 배치해 소품·유령·UI를 가리지 않는다.
+            ambience = ExploreAmbience.Attach(transform, propArea != null ? propArea.transform.GetSiblingIndex() : 0);
         }
         if (roomFade == null)
         {
@@ -149,6 +160,7 @@ public class LocationView : MonoBehaviour
                         position = Vector2.Scale(prop.position - Vector2.one * 0.5f, propArea.rect.size) }, prop);
 
         ClosePopup();
+        ambience?.SetMood(ExploreAmbience.MoodForRoom(id));
         fadeAlpha = 0.45f;
         roomFade.color = new Color(0.08f, 0.06f, 0.12f, fadeAlpha);
         position = spawn;
@@ -267,6 +279,8 @@ public class LocationView : MonoBehaviour
         }
         atExit = nearby == null && Vector2.Distance(position, exit.anchoredPosition) <= reach;
         exitText.color = atExit ? Highlight : Cream;
+        if (exitPlate != null) exitPlate.color = atExit ? Color.white : new Color(1f, 1f, 1f, 0.72f);
+        if (tooltipPlate != null) tooltipPlate.SetActive(!atExit);
         var cards = GameState.Instance != null ? GameState.Instance.CollectedCards : null;
         foreach (var marker in markers)
         {
@@ -275,8 +289,11 @@ public class LocationView : MonoBehaviour
                 seen.Contains(marker.Clue.id), collected);
         }
 
+        bool depleted = GameState.Instance != null && GameState.Instance.SpiritCurrent <= 0;
         if (nearby == null)
-            tooltipText.text = atExit ? exitText.text : "WASD 이동   E 살펴보기   ESC 지도";
+            tooltipText.text = atExit ? exitText.text
+                : depleted ? "영적능력 소진!   ESC 지도 → 점괘 내리러 가기"
+                : "WASD 이동   E 살펴보기   ESC 지도";
         else if (nearby.Clue.door) tooltipText.text = $"[E] {nearby.Clue.label} 들어가기";
         else if (nearby.Prop != null && cards != null && cards.Contains(nearby.Prop.card))
             tooltipText.text = $"[E] {nearby.Clue.label}  기억 다시 보기";

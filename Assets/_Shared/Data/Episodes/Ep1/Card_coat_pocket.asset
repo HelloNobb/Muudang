@@ -15,5 +15,5 @@ MonoBehaviour:
   id: coat_pocket
   title: "\uAC89\uC637 \uC8FC\uBA38\uB2C8"
   description: "\uACAC\uC801\uC11C '80\uB9CC \uC6D0 - '"
-  image: {fileID: 21300000, guid: e6044a18175e847cdbd433e44fc4fa9c, type: 3}
+  image: {fileID: 21300000, guid: 64dd48bb5cea248249785fa82e4a1237, type: 3}
   type: 0

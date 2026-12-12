@@ -19,7 +19,11 @@ public static class HubSceneBuilder
     public static void Build()
     {
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        BuildNow();
+    }
 
+    internal static void BuildNow()
+    {
         Image customer = ArtImage("Customer", null, "customer_1.png", Vector2.zero, new Vector2(32, 48));
         Bob(customer, 1f, 2f);
         var customerPrefab = SavePrefab(customer.gameObject);
@@ -86,15 +90,19 @@ public static class HubSceneBuilder
         root.GetComponent<Image>().raycastTarget = true;
         var dialogue = root.gameObject.AddComponent<TypingDialogue>();
 
-        RectTransform box = NewBox("Box", root, Panel);
-        Place(box, Vector2.zero, new Vector2(1, 0), new Vector2(20, 12), new Vector2(-20, 102));
+        RectTransform box = NewBox("Box", root, Color.white);
+        Skin(box, "dialogue_box");
+        Place(box, Vector2.zero, new Vector2(1, 0), new Vector2(20, 12), new Vector2(-20, 104));
         RectTransform face = NewBox("Face", box, Color.white); // 얼굴 그림 80×96, 대사창 위로 조금 삐져나온다
-        Place(face, Vector2.zero, Vector2.zero, new Vector2(8, 0), new Vector2(88, 96));
-        RectTransform nameplate = NewBox("Nameplate", box, new Color(0.45f, 0.15f, 0.2f));
-        Place(nameplate, new Vector2(0, 1), new Vector2(0, 1), new Vector2(100, -11), new Vector2(200, 11));
+        Place(face, Vector2.zero, Vector2.zero, new Vector2(10, 2), new Vector2(90, 98));
+        RectTransform nameplate = NewBox("Nameplate", box, Color.white);
+        Skin(nameplate, "nameplate_crimson");
+        Place(nameplate, new Vector2(0, 1), new Vector2(0, 1), new Vector2(100, -10), new Vector2(204, 12));
         TMP_Text nameText = NewText("Text", nameplate, 12, TextAlignmentOptions.Center);
+        nameText.color = Cream;
         TMP_Text body = NewText("Body", box, 12, TextAlignmentOptions.TopLeft);
-        Place(body.rectTransform, Vector2.zero, Vector2.one, new Vector2(102, 10), new Vector2(-14, -18));
+        body.color = Cream;
+        Place(body.rectTransform, Vector2.zero, Vector2.one, new Vector2(104, 12), new Vector2(-16, -20));
 
         Wire(dialogue,
             ("face", face.GetComponent<Image>()),

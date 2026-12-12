@@ -8,8 +8,8 @@ public class PropMarker : MonoBehaviour
     static readonly Color Highlight = new Color32(255, 226, 161, 255);
     static readonly Color Cream = new Color32(255, 246, 230, 255);
     static readonly Color Muted = new Color32(184, 169, 201, 255);
-    static readonly Color PlateIdle = new Color(0.12f, 0.10f, 0.16f, 0.92f);
-    static readonly Color PlateNear = new Color(0.24f, 0.19f, 0.31f, 0.98f);
+    static readonly Color PlateIdle = new Color32(226, 220, 238, 240);
+    static readonly Color PlateNear = Color.white;
 
     public TMP_Text star;
     public LocationView.Clue Clue { get; private set; }

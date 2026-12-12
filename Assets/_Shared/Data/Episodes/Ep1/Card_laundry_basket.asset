@@ -15,5 +15,5 @@ MonoBehaviour:
   id: laundry_basket
   title: "\uC138\uD0C1\uBC14\uAD6C\uB2C8"
   description: "\uB0A8\uD3B8 \uC154\uCE20 \uC18C\uB9E4 \uCEE4\uD53C \uC5BC\uB8E9, 2\uC8FC \uC804 \uB0A0\uC9DC \uC601\uC218\uC99D"
-  image: {fileID: 21300000, guid: 7899cfac1c255415ba6dedfd9eb353c9, type: 3}
+  image: {fileID: 21300000, guid: 677113ae8e84a44a2a0706df7c226982, type: 3}
   type: 0

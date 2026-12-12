@@ -41,7 +41,8 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         dragging = true;
         Unhovered?.Invoke(this);
         LeaveSlot();
-        dragLayer = (RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform;
+        var stage = GetComponentInParent<PixelStage>();
+        dragLayer = (RectTransform)(stage != null ? stage.transform : GetComponentInParent<Canvas>().rootCanvas.transform);
         transform.SetParent(dragLayer, true); // 다른 UI 위에 그려지게 한다.
         GetComponent<CanvasGroup>().blocksRaycasts = false; // 아래에 있는 슬롯이 드롭을 받게 한다.
         OnDrag(eventData);
