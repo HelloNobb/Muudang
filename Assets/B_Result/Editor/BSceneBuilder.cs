@@ -202,6 +202,7 @@ public static class BSceneBuilder
         AddBootstrap(Phase.Ending, false);
         var screen = canvas.gameObject.AddComponent<EndingScreen>();
         AddBackground(canvas, "Assets/B_Result/Art/Ending/ending_bg.png");
+        BEndingBuilder.AddStreet(canvas, screen);
         BTitleBuilder.AddSign(canvas);
         RectTransform box = NewSolid("Box", canvas, Plum); // 해와 점집을 가리지 않게 왼쪽 하늘에 둔다.
         Place(box, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -126), new Vector2(340, -14));

@@ -36,6 +36,8 @@ public class VerdictPanel : MonoBehaviour
     public int ringShakePixels = 2;
     public float ringShakesPerSecond = 20f;
 
+    public static Verdict Last { get; private set; } // 가장 최근 판정. 엔딩이 후일담을 고를 때 읽는다.
+
     VerdictResult result;
 
     void Start()
@@ -48,6 +50,7 @@ public class VerdictPanel : MonoBehaviour
 
         EpisodeData episode = GameState.Instance.CurrentEpisode;
         Verdict verdict = Judge.Evaluate(submitPanel.Submitted, episode);
+        Last = verdict;
         result = episode.results.Find(r => r.verdict == verdict);
         if (result == null)
         {

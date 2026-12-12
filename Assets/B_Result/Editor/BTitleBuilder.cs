@@ -177,7 +177,7 @@ public static class BTitleBuilder
     }
 
     // 발끝이 길 위(위에서 334픽셀)에 닿는다. 처음에는 새 게임 버튼 아래에서 출발한다.
-    static void AddCat(Transform parent)
+    internal static TitleCat AddCat(Transform parent)
     {
         RectTransform root = NewRect("Cat", parent);
         root.anchorMin = root.anchorMax = Vector2.zero;
@@ -199,6 +199,7 @@ public static class BTitleBuilder
         }
         shadow.anchoredPosition = new Vector2(0, -1);
         body.anchoredPosition = new Vector2(0, -2); // 칸 아래쪽 두 줄은 윤곽선과 여백이다.
+        return cat;
     }
 
     // 점집 간판 글씨. 시작화면과 엔딩의 배경 그림에는 빈 간판만 있다.
