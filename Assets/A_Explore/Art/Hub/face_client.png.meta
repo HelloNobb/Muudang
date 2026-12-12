@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: b910d58147d6e4bbba1096037317bd5d
+guid: 8b3b1d9938ffd4f1a8f7828f13420db9
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -8809197108208466132
-    second: portrait_shaman_0
+      213: -993308998995422626
+    second: face_client_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: portrait_shaman_0
+      name: face_client_0
       rect:
         serializedVersion: 2
-        x: 4
+        x: 0
         y: 0
-        width: 121
-        height: 156
+        width: 64
+        height: 64
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: c2706d837e17fb580800000000000000
-      internalID: -8809197108208466132
+      spriteID: e52ddaa6abe0732f0800000000000000
+      internalID: -993308998995422626
       vertices: []
       indices: 
       edges: []

@@ -26,16 +26,28 @@ public static class HubSceneBuilder
         var screen = canvas.gameObject.AddComponent<HubScreen>();
 
         RectTransform room = ArtImage("Room", canvas, "room.png", Vector2.zero, new Vector2(640, 360)).rectTransform;
-        ArtImage("Ghost", room, "ghost.png", new Vector2(0, 90), new Vector2(40, 48)).gameObject.AddComponent<FloatBob>();
-        ArtImage("Shaman", room, "shaman.png", new Vector2(0, 30), new Vector2(48, 48));
-        RectTransform cushion = ArtImage("Cushion", room, "cushion.png", new Vector2(0, -30), new Vector2(32, 16)).rectTransform;
+        ArtImage("Ghost", room, "ghost.png", new Vector2(0, 110), new Vector2(40, 48)).gameObject.AddComponent<FloatBob>();
+        ArtImage("Shaman", room, "shaman.png", new Vector2(0, 50), new Vector2(48, 48));
+        ArtImage("SmallTable", room, "small_table.png", new Vector2(0, 18), new Vector2(40, 16));
+        ArtImage("Bubble", room, "bubble.png", new Vector2(36, 72), new Vector2(28, 18));
+        RectTransform cushion = ArtImage("Cushion", room, "cushion.png", new Vector2(0, -50), new Vector2(32, 16)).rectTransform;
+
+        Button requestButton = NewButton("RequestButton", canvas, "의뢰받기", new Vector2(0.5f, 0.5f), new Vector2(255, -80));
+        TMP_Text queueText = NewText("QueueText", canvas, 12, TextAlignmentOptions.Center);
+        Place(queueText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(195, -120), new Vector2(315, -100));
+
+        RectTransform requestView = ArtImage("RequestView", canvas, "request_room.png", Vector2.zero, new Vector2(640, 360)).rectTransform;
+        ArtImage("Client", requestView, "portrait_client.png", new Vector2(0, 20), new Vector2(128, 160));
+        ArtImage("Table", requestView, "request_table.png", new Vector2(0, -120), new Vector2(640, 120));
+        RectTransform note = ArtImage("Note", requestView, "note.png", new Vector2(220, 110), new Vector2(120, 64)).rectTransform;
+        TMP_Text noteText = NewText("Text", note, 12, TextAlignmentOptions.Center);
+        noteText.color = new Color(0.2f, 0.12f, 0.14f);
+        Place(noteText.rectTransform, Vector2.zero, Vector2.one, new Vector2(8, 8), new Vector2(-8, -8));
+        RectTransform ghost = ArtImage("Ghost", requestView, "ghost.png", new Vector2(-200, -20), new Vector2(40, 48)).rectTransform;
+        TypingDialogue dialogue = BuildDialogue(requestView);
 
         PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HudPrefabPath), canvas);
-        Button requestButton = NewButton("RequestButton", canvas, "의뢰받기", Vector2.zero, new Vector2(80, 26));
-        TMP_Text queueText = NewText("QueueText", canvas, 12, TextAlignmentOptions.Center);
-        Place(queueText.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-120, 8), new Vector2(0, 28));
-        VisualNovelDialogue dialogue = BuildDialogue(canvas);
-        RectTransform question = BuildQuestion(canvas, out TMP_Text questionText, out Button mapButton);
+        ScreenFader fader = NewFader(canvas);
 
         var customerSprites = AssetDatabase.FindAssets("customer_ t:Sprite", new[] { ArtFolder })
             .Select(guid => AssetDatabase.LoadAssetAtPath<Sprite>(AssetDatabase.GUIDToAssetPath(guid))).ToArray();
@@ -47,65 +59,51 @@ public static class HubSceneBuilder
 
         Wire(screen,
             ("gameStatePrefab", AssetDatabase.LoadAssetAtPath<GameState>(GameStatePrefabPath)),
+            ("fader", fader),
             ("room", room),
             ("customerPrefab", customerPrefab.GetComponent<Image>()),
             ("queueText", queueText),
             ("requestButton", requestButton),
             ("cushion", cushion),
+            ("requestView", requestView.gameObject),
             ("dialogue", dialogue),
-            ("questionRoot", question.gameObject),
-            ("questionText", questionText),
-            ("mapButton", mapButton));
+            ("note", note),
+            ("noteText", noteText),
+            ("ghost", ghost));
 
         EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), ScenePath);
         Debug.Log("Hub 씬 생성 완료");
     }
 
-    // 화면 전체를 클릭 영역으로 덮고, 초상화 두 장(왼·오), 대사 상자, 이름표를 둔 비주얼노벨 대화창.
-    static VisualNovelDialogue BuildDialogue(Transform canvas)
+    // 화면 전체를 클릭 영역으로 덮고, 아래쪽에 말하는 사람 얼굴·이름표·대사를 담은 대사창을 둔다.
+    static TypingDialogue BuildDialogue(Transform parent)
     {
-        RectTransform root = NewBox("Dialogue", canvas, Color.clear);
+        RectTransform root = NewBox("Dialogue", parent, Color.clear);
         Place(root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         root.GetComponent<Image>().raycastTarget = true;
-        var dialogue = root.gameObject.AddComponent<VisualNovelDialogue>();
-
-        Image left = Portrait("LeftPortrait", root, 0f, 100f);
-        Image right = Portrait("RightPortrait", root, 1f, -100f);
+        var dialogue = root.gameObject.AddComponent<TypingDialogue>();
 
         RectTransform box = NewBox("Box", root, Panel);
         Place(box, Vector2.zero, new Vector2(1, 0), new Vector2(20, 12), new Vector2(-20, 102));
+        RectTransform face = NewBox("Face", box, Color.white);
+        Place(face, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(12, -32), new Vector2(76, 32));
         RectTransform nameplate = NewBox("Nameplate", box, new Color(0.45f, 0.15f, 0.2f));
-        nameplate.anchorMin = nameplate.anchorMax = new Vector2(0, 1);
-        nameplate.pivot = new Vector2(0, 0.5f);
-        nameplate.sizeDelta = new Vector2(100, 22);
-        nameplate.anchoredPosition = new Vector2(10, 0);
+        Place(nameplate, new Vector2(0, 1), new Vector2(0, 1), new Vector2(88, -11), new Vector2(188, 11));
         TMP_Text nameText = NewText("Text", nameplate, 12, TextAlignmentOptions.Center);
         TMP_Text body = NewText("Body", box, 12, TextAlignmentOptions.TopLeft);
-        Place(body.rectTransform, Vector2.zero, Vector2.one, new Vector2(14, 10), new Vector2(-14, -18));
+        Place(body.rectTransform, Vector2.zero, Vector2.one, new Vector2(90, 10), new Vector2(-14, -18));
 
         Wire(dialogue,
-            ("leftPortrait", left),
-            ("rightPortrait", right),
-            ("nameplate", nameplate),
+            ("face", face.GetComponent<Image>()),
+            ("nameplate", nameplate.gameObject),
             ("nameText", nameText),
             ("bodyText", body));
-        SetSpeakers(dialogue, ("의뢰인", "portrait_client.png", false), ("무당", "portrait_shaman.png", true));
+        SetSpeakers(dialogue, ("의뢰인", "face_client.png"), ("무당", "face_shaman.png"));
         return dialogue;
     }
 
-    // 아래 가운데를 기준으로 서는 초상화 자리. 크기는 대사 때 그림 원본 크기로 바뀐다.
-    static Image Portrait(string name, Transform parent, float anchorX, float x)
-    {
-        RectTransform rect = NewBox(name, parent, Color.white);
-        rect.anchorMin = rect.anchorMax = new Vector2(anchorX, 0);
-        rect.pivot = new Vector2(0.5f, 0);
-        rect.sizeDelta = new Vector2(128, 160);
-        rect.anchoredPosition = new Vector2(x, 80);
-        return rect.GetComponent<Image>();
-    }
-
-    // 화자 이름, 초상화 파일, 오른쪽 여부를 대화창 speakers 목록에 넣는다.
-    static void SetSpeakers(VisualNovelDialogue dialogue, params (string name, string file, bool rightSide)[] speakers)
+    // 화자 이름과 얼굴 그림을 대사창 speakers 목록에 넣는다.
+    static void SetSpeakers(TypingDialogue dialogue, params (string name, string file)[] speakers)
     {
         var serialized = new SerializedObject(dialogue);
         var list = serialized.FindProperty("speakers");
@@ -114,23 +112,9 @@ public static class HubSceneBuilder
         {
             var element = list.GetArrayElementAtIndex(i);
             element.FindPropertyRelative("name").stringValue = speakers[i].name;
-            element.FindPropertyRelative("portrait").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>($"{ArtFolder}/{speakers[i].file}");
-            element.FindPropertyRelative("rightSide").boolValue = speakers[i].rightSide;
+            element.FindPropertyRelative("face").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>($"{ArtFolder}/{speakers[i].file}");
         }
         serialized.ApplyModifiedPropertiesWithoutUndo();
-    }
-
-    // 의뢰 대사가 끝난 뒤 질문을 크게 보여 주는 패널과 지도 펼치기 버튼.
-    static RectTransform BuildQuestion(Transform canvas, out TMP_Text questionText, out Button mapButton)
-    {
-        RectTransform root = NewBox("Question", canvas, Panel);
-        Place(root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-280, -130), new Vector2(280, 110));
-        root.GetComponent<Image>().raycastTarget = true;
-        questionText = NewText("Text", root, 24, TextAlignmentOptions.Center);
-        questionText.color = new Color(1f, 0.87f, 0.5f);
-        Place(questionText.rectTransform, Vector2.zero, Vector2.one, new Vector2(20, 60), new Vector2(-20, -16));
-        mapButton = NewButton("MapButton", root, "지도 펼치기", new Vector2(0.5f, 0), new Vector2(0, 32));
-        return root;
     }
 
     // 화면 중심 기준 position에 그림을 원본 크기로 놓는다. 그림 파일이 없으면 fallbackSize 단색 상자로 둔다.

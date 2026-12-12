@@ -67,6 +67,7 @@ public static class ExploreSceneBuilder
             ("backButton", backButton),
             ("timerText", timerText),
             ("timeWarning", warning.gameObject));
+        NewFader(canvas);
 
         EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), ScenePath);
         Debug.Log("Explore 씬 생성 완료");
@@ -172,6 +173,14 @@ public static class ExploreSceneBuilder
         Place(rect, anchor, anchor, position - new Vector2(60, 15), position + new Vector2(60, 15));
         NewText("Text", rect, 12, TextAlignmentOptions.Center).text = label;
         return rect.gameObject.AddComponent<Button>();
+    }
+
+    // 화면 전체를 덮는 검은 페이드 덮개. 다른 UI 위에 그려지도록 마지막에 만든다.
+    internal static ScreenFader NewFader(Transform canvas)
+    {
+        RectTransform rect = NewBox("Fader", canvas, Color.black);
+        Place(rect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        return rect.gameObject.AddComponent<ScreenFader>();
     }
 
     // private [SerializeField] 필드에 참조를 넣는다.

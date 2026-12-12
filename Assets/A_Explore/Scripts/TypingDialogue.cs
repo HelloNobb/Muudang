@@ -5,24 +5,21 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// 비주얼노벨식 대화: 화자 초상화를 왼쪽·오른쪽에 띄우고, 대사를 한 글자씩 타이핑한다.
+// 대사창: 말하는 사람의 얼굴과 이름을 띄우고 대사를 한 글자씩 타이핑한다.
 // 클릭하면 타이핑 중엔 줄을 바로 다 보여 주고, 다 보였으면 다음 줄로 간다.
-public class VisualNovelDialogue : MonoBehaviour, IPointerClickHandler
+public class TypingDialogue : MonoBehaviour, IPointerClickHandler
 {
-    // 화자 이름별 초상화와 서는 쪽.
+    // 화자 이름별 얼굴 그림.
     [Serializable]
     public class Speaker
     {
         public string name;
-        public Sprite portrait;
-        public bool rightSide;
+        public Sprite face;
     }
 
     [SerializeField] List<Speaker> speakers = new List<Speaker>();
-    [SerializeField] Image leftPortrait;
-    [SerializeField] Image rightPortrait;
-    [SerializeField] Color listenerTint = new Color(0.45f, 0.45f, 0.5f); // 말하지 않는 쪽 초상화 색
-    [SerializeField] RectTransform nameplate;
+    [SerializeField] Image face;
+    [SerializeField] GameObject nameplate;
     [SerializeField] TMP_Text nameText;
     [SerializeField] TMP_Text bodyText;
     [SerializeField] float charactersPerSecond = 30f;
@@ -36,8 +33,6 @@ public class VisualNovelDialogue : MonoBehaviour, IPointerClickHandler
     public void Play(List<string> newLines, Action finished)
     {
         gameObject.SetActive(true);
-        leftPortrait.enabled = false;
-        rightPortrait.enabled = false;
         lines = newLines;
         index = -1;
         onFinished = finished;
@@ -78,32 +73,11 @@ public class VisualNovelDialogue : MonoBehaviour, IPointerClickHandler
         bodyText.text = split > 0 ? line.Substring(split + 2) : line;
         bodyText.maxVisibleCharacters = 0;
         visibleCharacters = 0f;
-        ShowSpeaker(speakerName);
-    }
 
-    // 화자 초상화를 자기 쪽에 밝게 띄우고 반대쪽은 어둡게 한다. 이름표도 화자 쪽으로 옮긴다.
-    void ShowSpeaker(string speakerName)
-    {
-        nameplate.gameObject.SetActive(speakerName.Length > 0);
+        nameplate.SetActive(speakerName.Length > 0);
         nameText.text = speakerName;
-
         Speaker speaker = speakers.Find(candidate => candidate.name == speakerName);
-        bool right = speaker != null && speaker.rightSide;
-        float side = right ? 1f : 0f;
-        nameplate.anchorMin = new Vector2(side, nameplate.anchorMin.y);
-        nameplate.anchorMax = new Vector2(side, nameplate.anchorMax.y);
-        nameplate.pivot = new Vector2(side, nameplate.pivot.y);
-        nameplate.anchoredPosition = new Vector2(right ? -10f : 10f, nameplate.anchoredPosition.y);
-
-        Image talking = right ? rightPortrait : leftPortrait;
-        Image listening = right ? leftPortrait : rightPortrait;
-        if (speaker != null && speaker.portrait != null)
-        {
-            talking.sprite = speaker.portrait;
-            talking.SetNativeSize();
-            talking.enabled = true;
-        }
-        talking.color = Color.white;
-        listening.color = listenerTint;
+        face.sprite = speaker?.face;
+        face.enabled = face.sprite != null;
     }
 }
