@@ -15,5 +15,5 @@ MonoBehaviour:
   id: blackbox
   title: "\uBE14\uB799\uBC15\uC2A4 \uBA54\uBAA8\uB9AC\uCE69"
   description: "\uC870\uC218\uC11D \uD770 \uAC00\uBC29\uC5D0 \uCEE4\uD53C\uAC00 \uC3DF\uC544\uC9C0\uACE0 \uAE5C\uC9DD \uB180\uB77C\uB294 \uB0A8\uD3B8"
-  image: {fileID: 0}
+  image: {fileID: 21300000, guid: b541eaffa66264e63a20bdb9c51aef61, type: 3}
   type: 0
