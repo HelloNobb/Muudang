@@ -8,13 +8,13 @@ using UnityEngine.UI;
 using static BUiPrefabBuilder;
 
 // Explore 씬과 A 전용 UI 프리팹(장소 버튼, 소품 버튼)을 만든다. 다시 실행하면 덮어쓴다(GUID 유지).
-// 모든 좌표는 640×360 캔버스 기준 픽셀이다. 상자·글자 헬퍼는 B의 BUiPrefabBuilder를 같이 쓴다.
+// 모든 좌표는 640×360 캔버스 기준 픽셀이다. 상자·글자 헬퍼는 B의 BUiPrefabBuilder를, 씬·버튼·연결 헬퍼는 A 빌더끼리 같이 쓴다.
 public static class ExploreSceneBuilder
 {
     const string ScenePath = "Assets/A_Explore/Scenes/Explore.unity";
-    const string PrefabFolder = "Assets/A_Explore/Prefab";
-    const string GameStatePrefabPath = PrefabFolder + "/GameState.prefab";
-    const string HudPrefabPath = "Assets/B_Result/Prefabs/Hud.prefab";
+    internal const string PrefabFolder = "Assets/A_Explore/Prefab";
+    internal const string GameStatePrefabPath = PrefabFolder + "/GameState.prefab";
+    internal const string HudPrefabPath = "Assets/B_Result/Prefabs/Hud.prefab";
 
     static readonly Color Background = new Color(0.2f, 0.18f, 0.25f);
     static readonly Color ButtonColor = new Color(0.45f, 0.15f, 0.2f);
@@ -144,7 +144,7 @@ public static class ExploreSceneBuilder
     }
 
     // 카메라, 640×360 기준 픽셀 캔버스, 새 Input System용 EventSystem이 있는 빈 씬을 연다.
-    static Transform NewScene()
+    internal static Transform NewScene()
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
         var camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>();
@@ -165,7 +165,7 @@ public static class ExploreSceneBuilder
     }
 
     // 120×30 버튼. position은 anchor에서 버튼 중심까지의 거리다.
-    static Button NewButton(string name, Transform parent, string label, Vector2 anchor, Vector2 position)
+    internal static Button NewButton(string name, Transform parent, string label, Vector2 anchor, Vector2 position)
     {
         RectTransform rect = NewBox(name, parent, ButtonColor);
         rect.GetComponent<Image>().raycastTarget = true;
@@ -175,7 +175,7 @@ public static class ExploreSceneBuilder
     }
 
     // private [SerializeField] 필드에 참조를 넣는다.
-    static void Wire(Object target, params (string field, Object value)[] values)
+    internal static void Wire(Object target, params (string field, Object value)[] values)
     {
         var serialized = new SerializedObject(target);
         foreach (var (field, value) in values) serialized.FindProperty(field).objectReferenceValue = value;
@@ -183,7 +183,7 @@ public static class ExploreSceneBuilder
     }
 
     // 임시 오브젝트를 프리팹으로 저장하고 지운 뒤 프리팹 에셋을 돌려준다.
-    static GameObject SavePrefab(GameObject go)
+    internal static GameObject SavePrefab(GameObject go)
     {
         var prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabFolder}/{go.name}.prefab");
         Object.DestroyImmediate(go);

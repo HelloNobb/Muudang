@@ -1,62 +1,28 @@
+using System.Collections;
 using System.Linq;
-using System.Text;
 using TMPro;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using static SmokeTestRunner;
 
-// Explore 씬을 플레이 모드로 단독 실행해 지도·장소·조회·Submit 이동을 자동 점검한다.
-// 배치 모드에서는 결과를 종료 코드로 남긴다. 프로젝트 설정의 Domain Reload 끄기에 기대고 있다.
+// Explore 씬을 단독 실행해 지도·장소·조회·Submit 이동을 자동 점검한다.
 public static class ExploreSmokeTest
 {
-    const string ScenePath = "Assets/A_Explore/Scenes/Explore.unity";
-    const int WaitFrames = 10;
-
-    static int frame;
-    static bool submitted;
-    static bool passed;
-    static readonly StringBuilder report = new StringBuilder();
-
-    // Explore 씬을 열고 플레이 모드에 들어가 점검을 시작한다.
+    // 메뉴·배치 모드 진입점.
     [MenuItem("Tools/Jam/Smoke Test Explore")]
     public static void Run()
     {
-        EditorSceneManager.OpenScene(ScenePath);
-        frame = 0;
-        submitted = false;
-        passed = true;
-        report.Clear();
-        EditorApplication.update += Tick;
-        EditorApplication.EnterPlaymode();
-    }
-
-    // 몇 프레임 기다린 뒤 조작 점검, Submit 후 다시 기다려 씬 전환을 확인하고 끝낸다.
-    static void Tick()
-    {
-        if (!EditorApplication.isPlaying || ++frame < WaitFrames) return;
-        frame = 0;
-        if (!submitted)
-        {
-            CheckExplore();
-            submitted = true;
-            return;
-        }
-
-        Expect(SceneManager.GetActiveScene().name == "Result", "Submit 후 Result 씬 로드");
-        EditorApplication.update -= Tick;
-        Debug.Log($"[ExploreSmokeTest] {(passed ? "통과" : "실패")}\n{report}");
-        if (Application.isBatchMode) EditorApplication.Exit(passed ? 0 : 1);
-        else EditorApplication.ExitPlaymode();
+        SmokeTestRunner.Run("ExploreSmokeTest", "Assets/A_Explore/Scenes/Explore.unity", Steps);
     }
 
     // 지도 버튼, 장소 열기, 소품 조회, 영적능력 부족, 뒤로 가기, 타이머, 점괘 버튼을 차례로 눌러 본다.
-    static void CheckExplore()
+    static IEnumerator Steps()
     {
         var state = GameState.Instance;
         Expect(state != null && state.CurrentEpisode != null, "단독 실행 시 GameState 생성·에피소드 시작");
-        if (state == null) return;
+        if (state == null) yield break;
 
         var locationButtons = Object.FindObjectsByType<Button>(FindObjectsSortMode.None)
             .Where(button => button.name.StartsWith("LocationButton")).ToList();
@@ -90,12 +56,7 @@ public static class ExploreSmokeTest
 
         GameObject.Find("SubmitButton").GetComponent<Button>().onClick.Invoke();
         Expect(GameFlow.Current == Phase.Submit, "점괘 내리러 가기 → Phase.Submit");
-    }
-
-    // 점검 결과 한 줄을 기록한다.
-    static void Expect(bool condition, string what)
-    {
-        report.AppendLine((condition ? "PASS " : "FAIL ") + what);
-        passed &= condition;
+        yield return null;
+        Expect(SceneManager.GetActiveScene().name == "Result", "Submit 후 Result 씬 로드");
     }
 }
