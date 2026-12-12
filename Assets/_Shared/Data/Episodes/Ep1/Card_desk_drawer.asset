@@ -15,5 +15,5 @@ MonoBehaviour:
   id: desk_drawer
   title: "\uCC45\uC0C1 \uC11C\uB78D"
   description: "\uBA85\uD568 '\uBA85\uD488 \uC218\uC120\uC2E4, \uB300\uD45C \uAE40\uC11C\uC5F0'"
-  image: {fileID: 0}
+  image: {fileID: 21300000, guid: e07cf7ba0fd4b4d4c90796139d1ed19a, type: 3}
   type: 0

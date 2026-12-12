@@ -7,6 +7,7 @@ using UnityEngine;
 public static class Episode1Menu
 {
     const string Folder = "Assets/_Shared/Data/Episodes/Ep1";
+    const string CardArtFolder = "Assets/A_Explore/Art/Objects"; // 장면 카드 그림. 파일명 = 소품 id
 
     static readonly (string id, string name)[] Locations =
     {
@@ -34,7 +35,7 @@ public static class Episode1Menu
     const string Question = "남편이 2주 전부터 밤마다 야근이라며 늦게 들어와요. 어제는 통장에서 '김서연'이란 "
         + "여자한테 80만 원을 보냈더라고요. 신령님, 제 남편... 바람피우는 걸까요?";
 
-    // 장소·소품·카드·에피소드 에셋을 만들고 서로 연결한다. Sprite 필드는 건드리지 않는다.
+    // 장소·소품·카드·에피소드 에셋을 만들고 서로 연결한다. 카드 그림은 소품 id와 같은 이름의 그림을 넣는다.
     [MenuItem("Tools/Jam/Create Episode1")]
     public static void CreateEpisode1()
     {
@@ -60,6 +61,7 @@ public static class Episode1Menu
             card.title = row.name; // TODO(기획): 카드 제목
             card.description = row.scene;
             card.type = row.type;
+            card.image = AssetDatabase.LoadAssetAtPath<Sprite>($"{CardArtFolder}/{row.id}.png");
             cards[row.id] = card;
 
             var location = locations[row.location];

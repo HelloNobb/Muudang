@@ -15,5 +15,5 @@ MonoBehaviour:
   id: husband_drawer
   title: "\uB0A8\uD3B8 \uC11C\uB78D"
   description: "\uD3EC\uC7A5\uB41C \uC5EC\uC131\uC6A9 \uD5A5\uC218 \uC0C1\uC790"
-  image: {fileID: 0}
+  image: {fileID: 21300000, guid: cdbe9ccae94cd42bb917282b3a80f02f, type: 3}
   type: 1
