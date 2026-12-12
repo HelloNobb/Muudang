@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac5262c6be964b8aa814ced5acb9423b, type: 3}
+  m_Name: Location_car
+  m_EditorClassIdentifier: Assembly-CSharp::LocationData
+  id: car
+  displayName: "\uCC28"
+  background: {fileID: 0}
+  mapPosition: {x: 0.5, y: 0.5}
+  props:
+  - {fileID: 11400000, guid: 2b30d041b4227418dafb3c645022b910, type: 2}
+  - {fileID: 11400000, guid: a16ab3fb639d749b3ad1a646ba387ae5, type: 2}
+  - {fileID: 11400000, guid: a9af0413a39834ee198a74d0c88479de, type: 2}

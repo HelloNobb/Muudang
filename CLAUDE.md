@@ -15,8 +15,8 @@ Boot → Request(의뢰 듣기) → Explore(지도·장소 탐색) → Submit(�
 → Verdict(무당 판정) → Shop(업그레이드) → 다음 Request 또는 Ending
 
 ## 담당
-- A: _Shared 최초 작성, Boot, Explore, 에피소드1 데이터 에셋
-- B: Request, Submit, Verdict, Shop, Ending, HUD, 한글 폰트
+- A: _Shared 최초 작성, Boot, Explore, 에피소드1 데이터 에셋, 한글 폰트
+- B: Request, Submit, Verdict, Shop, Ending, HUD
 
 ## 폴더·씬 규칙 (병합 충돌 방지)
 - Assets/_Shared/   공용 (Scripts/Data, Scripts/Core, Fonts, Data/Episodes)
@@ -96,7 +96,18 @@ Judge (static)
 
 ## 아트·폰트
 - 아트가 아직 없다. 단색 사각형 + 텍스트 라벨로 만들고, Sprite가 들어오면 그대로 바뀌게만 해둔다.
-- TextMeshPro 기본 폰트는 한글이 깨진다. B가 _Shared/Fonts에 한글 TMP 폰트를 만들고 둘 다 그걸 쓴다.
+- 화풍: 픽셀아트. 의뢰인-무당 토크 = 큰 초상·디테일 많은 픽셀(데이브 더 다이버 느낌),
+  탐색 화면 = 작고 단순한 파스텔 픽셀(오모리 느낌). 둘 다 픽셀 크기·팔레트는 같게 한다.
+- 기준 해상도 640×360 (1080p에서 정수 3배). 모든 그림은 이 캔버스 기준 픽셀로 만든다.
+  정수 배율 외 확대·축소 금지 (픽셀 크기가 섞이면 안 됨).
+- 팔레트: TODO(기획) 32~48색 하나를 정해 전 에셋에 적용.
+- Canvas: Canvas Scaler = Scale With Screen Size, Reference Resolution 640×360, Match 0.5, Pixel Perfect 체크.
+- 스프라이트 임포트: Filter Mode Point, Compression None, Pixels Per Unit 100. Image는 Set Native Size.
+- 한글 TMP 폰트는 _Shared/Fonts (Tools/Jam/Create TMP Fonts, 기본 폰트 Galmuri11 TMP).
+  Galmuri11은 Font Size 12의 정수배로 쓴다.
+- TMP 폰트 에셋은 Dynamic이라 에디터에서 새 글자를 쓸 때마다 `_Shared/Fonts/*TMP.asset`이 바뀐다.
+  이 변경분은 커밋하지 않고 `git restore "Assets/_Shared/Fonts/*TMP.asset"`로 되돌린다 (충돌 방지).
+  폰트 설정을 일부러 바꾼 경우에만 사람에게 묻고 커밋한다.
 
 ## 에피소드 1 데이터 (A가 에셋으로 생성)
 - 의뢰인: (이름 미정), 생년월일: (미정, 임시 "1992년 3월 14일")
