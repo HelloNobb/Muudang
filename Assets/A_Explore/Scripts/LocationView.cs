@@ -63,10 +63,12 @@ public class LocationView : MonoBehaviour
     [SerializeField] Sprite lanternGlowSprite;
     [SerializeField] Sprite godRaySprite;
     [SerializeField] Sprite clickRingSprite;
-    [SerializeField] Sprite windowFrameSprite;
     [SerializeField] Sprite choiceNormalSprite;
     [SerializeField] Sprite choiceSelectedSprite;
-    [SerializeField] Sprite plateDarkSprite;
+
+    [Header("기억 카드")]
+    [SerializeField] GameObject memoryView;   // 카드 뒤를 어둡게 덮고 클릭하면 닫히는 판
+    [SerializeField] HoloCard memoryCard;
 
     static readonly Color Cream = new Color32(255, 246, 230, 255);
     static readonly Color Highlight = new Color32(255, 226, 161, 255);
@@ -94,7 +96,7 @@ public class LocationView : MonoBehaviour
     enum Popup { Close, Puzzle, Memory }
     Popup mode;
     int choice, cost;
-    bool inMemoryCinema;
+    bool inMemoryCard;
 
     // 연출 컴포넌트
     Canvas rootCanvas;
@@ -125,16 +127,6 @@ public class LocationView : MonoBehaviour
     Image[] choiceButtonImages;
     TMP_Text[] choiceButtonLabels;
     GameObject actionPlate;
-
-    // 시네마틱 기억 컷신
-    GameObject memoryCinema;
-    CanvasGroup memoryCinemaGroup;
-    RectTransform letterboxTop;
-    RectTransform letterboxBottom;
-    Image cinemaImage;
-    TMP_Text cinemaTitle;
-    TMP_Text cinemaBody;
-    float cinemaT;
 
     // 클릭 리플
     RectTransform clickRing;
@@ -239,7 +231,7 @@ public class LocationView : MonoBehaviour
             }
 
             BuildChoiceButtons();
-            BuildMemoryCinema();
+            memoryView.GetComponent<Button>().onClick.AddListener(ClosePopup);
         }
     }
 
@@ -309,135 +301,14 @@ public class LocationView : MonoBehaviour
         }
     }
 
-    void BuildMemoryCinema()
-    {
-        if (cardPopup == null || memoryCinema != null) return;
-        TMP_FontAsset font = cardTitle != null ? cardTitle.font : null;
-
-        memoryCinema = new GameObject("MemoryCinema", typeof(RectTransform), typeof(Image), typeof(CanvasGroup), typeof(Button));
-        var root = (RectTransform)memoryCinema.transform;
-        root.SetParent(cardPopup.transform, false);
-        root.anchorMin = Vector2.zero;
-        root.anchorMax = Vector2.one;
-        root.offsetMin = root.offsetMax = Vector2.zero;
-        var dim = memoryCinema.GetComponent<Image>();
-        dim.color = new Color(0.06f, 0.04f, 0.11f, 0.90f);
-        dim.raycastTarget = true;
-        memoryCinemaGroup = memoryCinema.GetComponent<CanvasGroup>();
-
-        var closeBtn = memoryCinema.GetComponent<Button>();
-        closeBtn.transition = Selectable.Transition.None;
-        closeBtn.onClick.AddListener(ClosePopup);
-
-        // 위·아래 레터박스 바 (640×360 기준 24px 정수 높이)
-        letterboxTop = CreateRect("LetterboxTop", root, new Color32(14, 10, 22, 255));
-        letterboxTop.anchorMin = new Vector2(0f, 1f);
-        letterboxTop.anchorMax = new Vector2(1f, 1f);
-        letterboxTop.pivot = new Vector2(0.5f, 1f);
-        letterboxTop.sizeDelta = new Vector2(0f, 24f);
-        letterboxTop.anchoredPosition = Vector2.zero;
-
-        letterboxBottom = CreateRect("LetterboxBottom", root, new Color32(14, 10, 22, 255));
-        letterboxBottom.anchorMin = new Vector2(0f, 0f);
-        letterboxBottom.anchorMax = new Vector2(1f, 0f);
-        letterboxBottom.pivot = new Vector2(0.5f, 0f);
-        letterboxBottom.sizeDelta = new Vector2(0f, 24f);
-        letterboxBottom.anchoredPosition = Vector2.zero;
-
-        // 원본 1× 정수 배율(160×120) 기억 일러스트 + 금테 액자 (자막과 겹치지 않는 상단 중앙 배치)
-        var frameRect = CreateRect("CinemaFrame", root, Color.white);
-        frameRect.anchorMin = frameRect.anchorMax = new Vector2(0.5f, 0.5f);
-        frameRect.sizeDelta = new Vector2(166f, 126f);
-        frameRect.anchoredPosition = new Vector2(0f, 32f);
-        var frameImg = frameRect.GetComponent<Image>();
-        if (windowFrameSprite != null)
-        {
-            frameImg.sprite = windowFrameSprite;
-            frameImg.type = Image.Type.Sliced;
-        }
-        else frameImg.color = Highlight;
-
-        var maskRect = CreateRect("CinemaMask", root, new Color(0.18f, 0.14f, 0.25f, 1f));
-        maskRect.anchorMin = maskRect.anchorMax = new Vector2(0.5f, 0.5f);
-        maskRect.sizeDelta = new Vector2(160f, 120f);
-        maskRect.anchoredPosition = new Vector2(0f, 32f);
-        maskRect.gameObject.AddComponent<RectMask2D>();
-
-        var imgRect = CreateRect("CinemaImage", maskRect, Color.white);
-        imgRect.anchorMin = imgRect.anchorMax = new Vector2(0.5f, 0.5f);
-        imgRect.sizeDelta = new Vector2(160f, 120f);
-        imgRect.anchoredPosition = Vector2.zero;
-        cinemaImage = imgRect.GetComponent<Image>();
-
-        // 영화 자막 스타일 하단 패널 (프레임 하단 y=-31 아래 31px 여백 확보: y=-142..-62)
-        var subRect = CreateRect("Subtitle", root, new Color(1f, 1f, 1f, 0.94f));
-        subRect.anchorMin = subRect.anchorMax = new Vector2(0.5f, 0f);
-        subRect.pivot = new Vector2(0.5f, 0f);
-        subRect.sizeDelta = new Vector2(460f, 80f);
-        subRect.anchoredPosition = new Vector2(0f, 38f);
-        var subImg = subRect.GetComponent<Image>();
-        if (plateDarkSprite != null)
-        {
-            subImg.sprite = plateDarkSprite;
-            subImg.type = Image.Type.Sliced;
-        }
-        else subImg.color = new Color(0.10f, 0.08f, 0.16f, 0.92f);
-
-        cinemaTitle = CreateText("Title", subRect, font, 12, Highlight, TextAlignmentOptions.Left);
-        cinemaTitle.rectTransform.anchorMin = new Vector2(0f, 1f);
-        cinemaTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
-        cinemaTitle.rectTransform.offsetMin = new Vector2(16f, -22f);
-        cinemaTitle.rectTransform.offsetMax = new Vector2(-120f, -6f);
-
-        var hintText = CreateText("Hint", subRect, font, 12, new Color32(184, 169, 201, 255), TextAlignmentOptions.Right);
-        hintText.text = "[클릭 / E / ESC] 닫기";
-        hintText.rectTransform.anchorMin = new Vector2(0f, 1f);
-        hintText.rectTransform.anchorMax = new Vector2(1f, 1f);
-        hintText.rectTransform.offsetMin = new Vector2(200f, -22f);
-        hintText.rectTransform.offsetMax = new Vector2(-14f, -6f);
-
-        cinemaBody = CreateText("Body", subRect, font, 12, Cream, TextAlignmentOptions.TopLeft);
-        cinemaBody.rectTransform.anchorMin = Vector2.zero;
-        cinemaBody.rectTransform.anchorMax = Vector2.one;
-        cinemaBody.rectTransform.offsetMin = new Vector2(16f, 6f);
-        cinemaBody.rectTransform.offsetMax = new Vector2(-16f, -24f);
-
-        memoryCinema.SetActive(false);
-    }
-
-    static RectTransform CreateRect(string name, Transform parent, Color color)
-    {
-        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
-        var rect = (RectTransform)go.transform;
-        rect.SetParent(parent, false);
-        var img = go.GetComponent<Image>();
-        img.color = color;
-        img.raycastTarget = false;
-        return rect;
-    }
-
-    static TMP_Text CreateText(string name, Transform parent, TMP_FontAsset font, float size, Color color, TextAlignmentOptions align)
-    {
-        var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
-        var rect = (RectTransform)go.transform;
-        rect.SetParent(parent, false);
-        var txt = go.GetComponent<TextMeshProUGUI>();
-        if (font != null) txt.font = font;
-        txt.fontSize = size;
-        txt.color = color;
-        txt.alignment = align;
-        txt.raycastTarget = false;
-        return txt;
-    }
-
     void OnBackdropClicked()
     {
-        if (mode == Popup.Close || inMemoryCinema) ClosePopup();
+        if (mode == Popup.Close || inMemoryCard) ClosePopup();
     }
 
     void OnChoiceButtonHovered(int index)
     {
-        if (!cardPopup.activeSelf || inMemoryCinema) return;
+        if (!cardPopup.activeSelf || inMemoryCard) return;
         if (choiceButtons == null || index < 0 || index >= choiceButtons.Length || !choiceButtons[index].gameObject.activeSelf) return;
         if (mode == Popup.Close) return;
         choice = index;
@@ -446,7 +317,7 @@ public class LocationView : MonoBehaviour
 
     void OnChoiceButtonClicked(int index)
     {
-        if (!cardPopup.activeSelf || inMemoryCinema) return;
+        if (!cardPopup.activeSelf || inMemoryCard) return;
         choice = index;
         ConfirmChoice();
     }
@@ -461,8 +332,8 @@ public class LocationView : MonoBehaviour
     void ClosePopup()
     {
         ResetPopupFeedback();
-        inMemoryCinema = false;
-        if (memoryCinema != null) memoryCinema.SetActive(false);
+        inMemoryCard = false;
+        memoryView.SetActive(false);
         if (popupBoxGroup != null) popupBoxGroup.alpha = 1f;
         cardPopup.SetActive(false);
     }
@@ -480,8 +351,8 @@ public class LocationView : MonoBehaviour
         hasMoveTarget = false;
         pendingMarker = null;
         pendingExit = false;
-        inMemoryCinema = false;
-        if (memoryCinema != null) memoryCinema.SetActive(false);
+        inMemoryCard = false;
+        memoryView.SetActive(false);
         if (popupBoxGroup != null) popupBoxGroup.alpha = 0f;
         popupOpenT = 0f;
         ResetPopupFeedback();
@@ -612,16 +483,7 @@ public class LocationView : MonoBehaviour
         // 팝업 부드러운 등장 + 오답 흔들림
         if (cardPopup != null && cardPopup.activeSelf)
         {
-            if (inMemoryCinema && memoryCinema != null)
-            {
-                cinemaT = Mathf.Min(1f, cinemaT + dt / 0.18f);
-                float eased = 1f - (1f - cinemaT) * (1f - cinemaT);
-                if (memoryCinemaGroup != null) memoryCinemaGroup.alpha = eased;
-                float barH = Mathf.Round(Mathf.Lerp(0f, 24f, eased));
-                if (letterboxTop != null) letterboxTop.sizeDelta = new Vector2(0f, barH);
-                if (letterboxBottom != null) letterboxBottom.sizeDelta = new Vector2(0f, barH);
-            }
-            else if (popupBox != null)
+            if (!inMemoryCard && popupBox != null)
             {
                 popupOpenT = Mathf.Min(1f, popupOpenT + dt / 0.12f);
                 float eased = 1f - (1f - popupOpenT) * (1f - popupOpenT);
@@ -766,7 +628,7 @@ public class LocationView : MonoBehaviour
                 ClosePopup();
                 return;
             }
-            if (!inMemoryCinema && mode != Popup.Close && keys != null)
+            if (!inMemoryCard && mode != Popup.Close && keys != null)
             {
                 int step = (keys.dKey.wasPressedThisFrame || keys.rightArrowKey.wasPressedThisFrame) ? 1
                     : (keys.aKey.wasPressedThisFrame || keys.leftArrowKey.wasPressedThisFrame) ? -1 : 0;
@@ -860,7 +722,7 @@ public class LocationView : MonoBehaviour
 
     void ConfirmChoice()
     {
-        if (inMemoryCinema || choice == 0 || mode == Popup.Close) ClosePopup();
+        if (inMemoryCard || choice == 0 || mode == Popup.Close) ClosePopup();
         else if (mode == Popup.Memory) ReadMemory();
         else if (choice == nearby.Clue.answer) OfferMemory();
         else
@@ -1097,31 +959,17 @@ public class LocationView : MonoBehaviour
         actionText.text = "[E] 닫기";
         UpdateChoiceBar(null);
 
-        // 시네마틱 기억 컷신 (레터박스 + 원본 1× 160×120 금테 액자 + 자막 + 신규 해금 시 시안 플래시·Bloom 펄스)
-        if (memoryCinema != null)
+        // 홀로 기억 카드. 새로 얻었으면 돌다가 짠 하고 나타나며 화면이 번쩍인다.
+        inMemoryCard = true;
+        if (popupBoxGroup != null) popupBoxGroup.alpha = 0f;
+        memoryView.SetActive(true);
+        memoryCard.Show(card, image, reveal: newlyUnlocked);
+        if (newlyUnlocked)
         {
-            inMemoryCinema = true;
-            cinemaT = 0f;
-            if (cinemaImage != null && image != null)
-            {
-                cinemaImage.sprite = image;
-                cinemaImage.SetNativeSize();
-                cinemaImage.rectTransform.anchoredPosition = Vector2.zero;
-            }
-            if (cinemaTitle != null) cinemaTitle.text = $"<color=#FFE2A1>기억</color>   {card.title}";
-            if (cinemaBody != null) cinemaBody.text = card.description;
-            if (popupBoxGroup != null) popupBoxGroup.alpha = 0f;
-            if (memoryCinemaGroup != null) memoryCinemaGroup.alpha = 0f;
-            memoryCinema.SetActive(true);
-            memoryCinema.transform.SetAsLastSibling();
-
-            if (newlyUnlocked)
-            {
-                flashAlpha = 0.42f;
-                worldShakeTime = 0.16f;
-                worldShakeStrength = 2.5f;
-                AtmosphereVolume.PulseBloom(0.55f, 0.48f);
-            }
+            flashAlpha = 0.42f;
+            worldShakeTime = 0.16f;
+            worldShakeStrength = 2.5f;
+            AtmosphereVolume.PulseBloom(0.55f, 0.48f);
         }
     }
 

@@ -123,6 +123,19 @@ public static class ExploreSceneBuilder
         cardDescription.color = Cream;
         Place(cardDescription.rectTransform, Vector2.zero, Vector2.one, new Vector2(14, 42), new Vector2(-14, -164));
         var action = Plate("Action", box, new Vector2(0, -101), new Vector2(336, 26));
+
+        // 기억 보기: 팝업 상자 위를 덮는 어두운 판 위에 홀로 카드를 띄운다. 판을 클릭하면 닫힌다.
+        RectTransform memoryView = NewBox("MemoryView", popup, new Color(0.06f, 0.04f, 0.11f, 0.9f));
+        Place(memoryView, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        memoryView.GetComponent<Image>().raycastTarget = true;
+        memoryView.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;
+        var memoryCard = (HoloCard)PrefabUtility.InstantiatePrefab(HoloCardBuilder.BuildPrefab(), memoryView);
+        ((RectTransform)memoryCard.transform).anchoredPosition = new Vector2(0, 12);
+        TMP_Text memoryHint = NewText("Hint", memoryView, 12, TextAlignmentOptions.Center);
+        memoryHint.text = "[클릭 / E / ESC] 닫기";
+        memoryHint.color = new Color32(184, 169, 201, 255);
+        Place(memoryHint.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, -144), new Vector2(0, -128));
+        memoryView.gameObject.SetActive(false);
         popup.gameObject.SetActive(false);
 
         const string UiArt = "Assets/B_Result/Art/UI";
@@ -146,10 +159,10 @@ public static class ExploreSceneBuilder
             ("lanternGlowSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/fx_lantern_glow.png")),
             ("godRaySprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/fx_godray.png")),
             ("clickRingSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/fx_click_ring.png")),
-            ("windowFrameSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/window_frame.png")),
             ("choiceNormalSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/btn_dark_normal.png")),
             ("choiceSelectedSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/btn_primary_normal.png")),
-            ("plateDarkSprite", AssetDatabase.LoadAssetAtPath<Sprite>($"{UiArt}/plate_dark.png")),
+            ("memoryView", memoryView.gameObject),
+            ("memoryCard", memoryCard),
             ("ghostBody", body));
         WireSprites(view, "ghostFlyFrames", MiniArtFolder, "ghost_fly_");
         return view;

@@ -105,7 +105,6 @@ public static class BSceneBuilder
         panel.cardPrefab = AssetDatabase.LoadAssetAtPath<DraggableCard>($"{Folder}/Card.prefab");
         panel.previews = AssetDatabase.FindAssets("t:Sprite", new[] { "Assets/A_Explore/Art/Explore/Clues" })
             .Select(guid => AssetDatabase.LoadAssetAtPath<Sprite>(AssetDatabase.GUIDToAssetPath(guid))).ToArray();
-        panel.emptyImageColor = Placeholder;
 
         // shortcut: 카드 10장(5×2)까지 들어간다. 한 에피소드에서 더 모을 수 있게 되면 ScrollRect로 바꾼다.
         RectTransform list = NewRect("CardList", root);
@@ -130,24 +129,12 @@ public static class BSceneBuilder
         guideText.color = Cream;
         guideText.text = "마우스를 올려 미리보기 · 드래그나 우클릭으로 아래 칸에 제출";
 
+        // 상세 보기: 탐색의 기억 카드와 같은 홀로 카드(176×246). 아래 16픽셀은 닫기 안내 자리다.
         RectTransform detail = NewSolid("Detail", root, Plum);
-        Place(detail, Vector2.zero, Vector2.zero, new Vector2(426, 66), new Vector2(628, 326));
-        RectTransform pictureFrame = NewBox("ImageFrame", detail, Color.white);
-        Skin(pictureFrame, "window_frame");
-        Place(pictureFrame, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-83, -135), new Vector2(83, -9));
-        RectTransform pictureMask = NewRect("ImageMask", detail);
-        Place(pictureMask, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-80, -132), new Vector2(80, -12));
-        pictureMask.gameObject.AddComponent<RectMask2D>();
-        RectTransform picture = NewBox("Image", pictureMask, Placeholder);
-        picture.sizeDelta = new Vector2(160, 120); // 카드 그림 원본 크기 160×120
+        Place(detail, Vector2.zero, Vector2.zero, new Vector2(426, 50), new Vector2(628, 326));
         panel.detailRoot = detail.gameObject;
-        panel.detailImage = picture.GetComponent<Image>();
-        panel.detailTitle = NewText("Title", detail, 12, TextAlignmentOptions.Left);
-        panel.detailTitle.color = Yellow;
-        Place(panel.detailTitle.rectTransform, new Vector2(0, 1), Vector2.one, new Vector2(14, -160), new Vector2(-14, -140));
-        panel.detailDescription = NewText("Description", detail, 12, TextAlignmentOptions.TopLeft);
-        panel.detailDescription.color = Cream;
-        Place(panel.detailDescription.rectTransform, Vector2.zero, Vector2.one, new Vector2(14, 24), new Vector2(-14, -164));
+        panel.detailCardView = (HoloCard)PrefabUtility.InstantiatePrefab(HoloCardBuilder.BuildPrefab(), detail);
+        ((RectTransform)panel.detailCardView.transform).anchoredPosition = new Vector2(0, 11);
 
         panel.submitButton = NewButton("SubmitButton", root, "무당에게 전하기", Vector2.zero, new Vector2(527, 33), ButtonStyle.Primary);
 

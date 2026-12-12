@@ -15,10 +15,7 @@ public class SubmitPanel : MonoBehaviour
 
     [Header("상세 보기")]
     public GameObject detailRoot;
-    public Image detailImage;
-    public TMP_Text detailTitle;
-    public TMP_Text detailDescription;
-    public Color emptyImageColor = Color.gray; // 그림이 없는 카드에 쓰는 단색
+    public HoloCard detailCardView; // 탐색의 기억 카드와 같은 홀로 카드
 
     [Header("0장 제출 확인")]
     public GameObject confirmRoot;
@@ -127,7 +124,6 @@ public class SubmitPanel : MonoBehaviour
         hintRect.offsetMin = new Vector2(8f, 6f);
         hintRect.offsetMax = new Vector2(-8f, 22f);
         var hint = hintGo.GetComponent<TextMeshProUGUI>();
-        if (detailTitle != null && detailTitle.font != null) hint.font = detailTitle.font;
         hint.fontSize = 12;
         hint.color = new Color32(184, 169, 201, 255);
         hint.alignment = TextAlignmentOptions.Center;
@@ -193,20 +189,18 @@ public class SubmitPanel : MonoBehaviour
         fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        TMP_FontAsset font = detailTitle != null ? detailTitle.font : null;
-        hoverTitle = CreateHoverText("Title", hoverBox, font, HoverTitleColor);
-        hoverBody = CreateHoverText("Body", hoverBox, font, HoverBodyColor);
+        hoverTitle = CreateHoverText("Title", hoverBox, HoverTitleColor);
+        hoverBody = CreateHoverText("Body", hoverBox, HoverBodyColor);
         hoverBox.gameObject.SetActive(false);
     }
 
-    static TMP_Text CreateHoverText(string name, Transform parent, TMP_FontAsset font, Color color)
+    static TMP_Text CreateHoverText(string name, Transform parent, Color color)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
         var rect = (RectTransform)go.transform;
         rect.SetParent(parent, false);
         rect.sizeDelta = new Vector2(180f, 0f);
         var text = go.GetComponent<TextMeshProUGUI>();
-        if (font != null) text.font = font;
         text.fontSize = 12;
         text.color = color;
         text.alignment = TextAlignmentOptions.TopLeft;
@@ -268,12 +262,7 @@ public class SubmitPanel : MonoBehaviour
             return;
         }
         detailCard = card;
-        SceneCardData data = card.Data;
-        detailTitle.text = data.title;
-        detailDescription.text = data.description;
-        detailImage.sprite = card.image.sprite;
-        detailImage.color = detailImage.sprite != null ? Color.white : emptyImageColor;
-        if (detailImage.sprite != null) detailImage.SetNativeSize();
+        detailCardView.Show(card.Data, card.image.sprite, reveal: false);
         detailAnimT = 0f;
         if (detailGroup != null) detailGroup.alpha = 0f;
         if (detailRect != null) detailRect.anchoredPosition = detailBasePos + new Vector2(0f, -6f);
