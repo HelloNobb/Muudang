@@ -81,7 +81,7 @@ public static class ExploreSceneBuilder
 
         RectTransform world = NewRect("World", root);
         Place(world, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        world.localScale = Vector3.one * 1.045f;
+        world.localScale = Vector3.one;
 
         RectTransform roomBgRect = NewBox("RoomBg", world, Color.white);
         Place(roomBgRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
