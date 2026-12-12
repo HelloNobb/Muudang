@@ -57,9 +57,9 @@ public class ShopPanel : MonoBehaviour
 
     void Refresh()
     {
-        spirit.label.text = $"영적능력 최대치 +{spirit.amount:0}   <color=#A79FBF>현재 {state.SpiritMax}</color>";
-        money.label.text = $"복채 상승 ×{money.amount:0.##}   <color=#A79FBF>현재 ×{state.MoneyMultiplier:0.##}</color>";
-        trust.label.text = $"초기 개인신뢰도 +{trust.amount:0}   <color=#A79FBF>현재 +{state.StartTrustBonus}</color>";
+        spirit.label.text = $"영적능력 최대치 +{spirit.amount:0}   <color=#E2C595>현재 {state.SpiritMax}</color>";
+        money.label.text = $"복채 상승 ×{money.amount:0.##}   <color=#E2C595>현재 ×{state.MoneyMultiplier:0.##}</color>";
+        trust.label.text = $"초기 개인신뢰도 +{trust.amount:0}   <color=#E2C595>현재 +{state.StartTrustBonus}</color>";
         ShowPrice(spirit, progress.spirit);
         ShowPrice(money, progress.money);
         ShowPrice(trust, progress.trust);

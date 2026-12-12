@@ -15,7 +15,6 @@ public static class BSceneBuilder
 {
     internal const string SceneFolder = "Assets/B_Result/Scenes";
     static readonly Color Background = new Color(0.2f, 0.18f, 0.25f);
-    static readonly Color ButtonColor = new Color(0.45f, 0.15f, 0.2f);
 
     [MenuItem("Tools/Jam/B/씬 생성 (덮어쓰기)")]
     public static void Build()
@@ -60,6 +59,7 @@ public static class BSceneBuilder
         Transform canvas = NewScene();
         AddBootstrap(Phase.Submit, true);
         var screen = canvas.gameObject.AddComponent<ResultScreen>();
+        AddBackground(canvas, "Assets/A_Explore/Art/Hub/request_room.png"); // 점사를 보던 방에서 판정도 한다. A의 그림을 같이 쓴다.
 
         SubmitPanel submit = BuildSubmitPanel(canvas);
         screen.submitPanel = submit.gameObject;
@@ -97,7 +97,7 @@ public static class BSceneBuilder
             Place(slot, Vector2.zero, Vector2.zero, new Vector2(82 + i * 90, 16), new Vector2(162 + i * 90, 116));
         }
 
-        RectTransform detail = NewBox("Detail", root, Panel);
+        RectTransform detail = NewSolid("Detail", root, Plum);
         Place(detail, Vector2.zero, Vector2.zero, new Vector2(426, 66), new Vector2(628, 326));
         RectTransform picture = NewBox("Image", detail, Placeholder);
         Place(picture, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-80, -130), new Vector2(80, -10)); // 카드 그림 원본 크기 160×120
@@ -109,13 +109,14 @@ public static class BSceneBuilder
         Place(panel.detailDescription.rectTransform, Vector2.zero, Vector2.one, new Vector2(12, 8), new Vector2(-12, -164));
 
         panel.submitButton = NewButton("SubmitButton", root, "무당에게 전하기", Vector2.zero, new Vector2(527, 33));
+        panel.submitButton.GetComponent<Image>().color = Yellow; // 화면마다 다음으로 가는 버튼은 노란색이다.
 
         // 뒤의 카드와 버튼이 눌리지 않게 화면 전체를 덮는다.
         RectTransform confirm = NewBox("Confirm", root, new Color(0, 0, 0, 0.8f));
         Place(confirm, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         confirm.GetComponent<Image>().raycastTarget = true;
         panel.confirmRoot = confirm.gameObject;
-        RectTransform confirmBox = NewBox("Box", confirm, new Color(Panel.r, Panel.g, Panel.b));
+        RectTransform confirmBox = NewSolid("Box", confirm, Plum);
         Place(confirmBox, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-170, -56), new Vector2(170, 64));
         TMP_Text message = NewText("Text", confirm, 24, TextAlignmentOptions.Center);
         message.text = "정말 아무것도 안 전할까?";
@@ -131,7 +132,7 @@ public static class BSceneBuilder
         var panel = root.gameObject.AddComponent<VerdictPanel>();
         panel.submitPanel = submit;
 
-        RectTransform result = NewBox("Result", root, Panel);
+        RectTransform result = NewSolid("Result", root, Plum);
         Place(result, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-140, -56), new Vector2(140, 84));
         var layout = result.gameObject.AddComponent<VerticalLayoutGroup>();
         layout.padding = new RectOffset(20, 20, 10, 10);
@@ -143,6 +144,7 @@ public static class BSceneBuilder
 
         panel.dialogue = AddPrefab<DialogueBox>("DialogueBox", root);
         panel.nextButton = NewButton("NextButton", root, "다음", new Vector2(0.5f, 0), new Vector2(0, 80));
+        panel.nextButton.GetComponent<Image>().color = Yellow;
         return root.gameObject;
     }
 
@@ -154,12 +156,13 @@ public static class BSceneBuilder
         AddUpgradeRow(panel.money, "Money", root, 16);
         AddUpgradeRow(panel.trust, "Trust", root, -38);
         panel.nextButton = NewButton("NextButton", root, "다음 의뢰", new Vector2(0.5f, 0), new Vector2(0, 50));
+        panel.nextButton.GetComponent<Image>().color = Yellow;
         return root.gameObject;
     }
 
     static void AddUpgradeRow(ShopPanel.Upgrade upgrade, string name, Transform parent, float y)
     {
-        RectTransform row = NewBox(name, parent, Panel);
+        RectTransform row = NewSolid(name, parent, Plum);
         Place(row, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-230, y - 23), new Vector2(230, y + 23));
         upgrade.label = NewText("Label", row, 12, TextAlignmentOptions.Left);
         Place(upgrade.label.rectTransform, Vector2.zero, Vector2.one, new Vector2(14, 0), new Vector2(-210, 0));
@@ -173,11 +176,16 @@ public static class BSceneBuilder
         Transform canvas = NewScene();
         AddBootstrap(Phase.Ending, false);
         var screen = canvas.gameObject.AddComponent<EndingScreen>();
-        screen.statsText = NewText("Stats", canvas, 24, TextAlignmentOptions.Center);
-        Place(screen.statsText.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, 20), new Vector2(0, 100));
-        screen.closingText = NewText("Closing", canvas, 12, TextAlignmentOptions.Center);
-        Place(screen.closingText.rectTransform, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(60, -40), new Vector2(-60, 12));
-        screen.restartButton = NewButton("RestartButton", canvas, "처음으로", new Vector2(0.5f, 0), new Vector2(0, 70));
+        AddBackground(canvas, "Assets/B_Result/Art/Ending/ending_bg.png");
+        BTitleBuilder.AddSign(canvas);
+        RectTransform box = NewSolid("Box", canvas, Plum); // 해와 점집을 가리지 않게 왼쪽 하늘에 둔다.
+        Place(box, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -126), new Vector2(340, -14));
+        screen.statsText = NewText("Stats", box, 24, TextAlignmentOptions.Center);
+        Place(screen.statsText.rectTransform, new Vector2(0, 1), Vector2.one, new Vector2(0, -76), new Vector2(0, -8));
+        screen.closingText = NewText("Closing", box, 12, TextAlignmentOptions.Center);
+        Place(screen.closingText.rectTransform, Vector2.zero, new Vector2(1, 0), new Vector2(12, 8), new Vector2(-12, 34));
+        screen.restartButton = NewButton("RestartButton", canvas, "처음으로", new Vector2(0, 1), new Vector2(180, -248));
+        screen.restartButton.GetComponent<Image>().color = Yellow;
         SaveScene("Ending");
     }
 
@@ -239,6 +247,22 @@ public static class BSceneBuilder
         return ((GameObject)PrefabUtility.InstantiatePrefab(prefab, parent)).GetComponent<T>();
     }
 
+    // 화면을 꽉 채우는 640×360 배경 그림.
+    static void AddBackground(Transform canvas, string path)
+    {
+        RectTransform rect = NewBox("Background", canvas, Color.white);
+        rect.GetComponent<Image>().sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        rect.sizeDelta = new Vector2(640, 360);
+    }
+
+    // 글자를 얹는 둥근 상자. 배경 그림 위에서도 읽히게 불투명하다.
+    static RectTransform NewSolid(string name, Transform parent, Color color)
+    {
+        RectTransform rect = NewBox(name, parent, color);
+        Round(rect);
+        return rect;
+    }
+
     // HUD 아래를 채우는 투명 패널.
     internal static RectTransform NewPanel(string name, Transform parent)
     {
@@ -250,10 +274,18 @@ public static class BSceneBuilder
     // 120×30 버튼. position은 anchor에서 버튼 중심까지의 거리다.
     internal static Button NewButton(string name, Transform parent, string label, Vector2 anchor, Vector2 position)
     {
-        RectTransform rect = NewBox(name, parent, ButtonColor);
+        RectTransform rect = NewBox(name, parent, Cream);
+        Round(rect);
         rect.GetComponent<Image>().raycastTarget = true;
         Place(rect, anchor, anchor, position - new Vector2(60, 15), position + new Vector2(60, 15));
-        NewText("Text", rect, 12, TextAlignmentOptions.Center).text = label;
-        return rect.gameObject.AddComponent<Button>();
+        TMP_Text text = NewText("Text", rect, 12, TextAlignmentOptions.Center);
+        text.text = label;
+        text.color = Ink;
+        var button = rect.gameObject.AddComponent<Button>();
+        ColorBlock colors = button.colors; // 기본값은 마우스를 올려도 거의 티가 나지 않는다.
+        colors.highlightedColor = new Color(0.85f, 0.85f, 0.85f);
+        colors.pressedColor = new Color(0.65f, 0.65f, 0.65f);
+        button.colors = colors;
+        return button;
     }
 }

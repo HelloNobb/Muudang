@@ -9,7 +9,14 @@ public static class BUiPrefabBuilder
 {
     internal const string Folder = "Assets/B_Result/Prefabs";
     internal static readonly Color Panel = new Color(0.12f, 0.10f, 0.16f, 0.95f);
-    internal static readonly Color Placeholder = new Color(0.45f, 0.42f, 0.52f);
+    internal static readonly Color Placeholder = new Color32(121, 102, 128, 255);
+
+    // 공용 48색 팔레트에 있는 색. B 화면의 상자와 글자는 이 색만 쓴다.
+    internal static readonly Color Ink = new Color32(54, 46, 70, 255);
+    internal static readonly Color Cream = new Color32(255, 246, 230, 255);
+    internal static readonly Color Yellow = new Color32(255, 211, 122, 255);
+    internal static readonly Color Plum = new Color32(40, 36, 52, 255);
+    internal static readonly Color Slot = new Color32(106, 90, 136, 255);
 
     [MenuItem("Tools/Jam/B/UI 프리팹 생성")]
     public static void Build()
@@ -27,24 +34,29 @@ public static class BUiPrefabBuilder
     // 화면 아래에 붙는 대사 상자.
     static GameObject BuildDialogueBox()
     {
-        RectTransform root = NewBox("DialogueBox", null, Panel);
+        RectTransform root = NewBox("DialogueBox", null, Plum);
+        Round(root);
         root.GetComponent<Image>().raycastTarget = true;
         Place(root, Vector2.zero, new Vector2(1, 0), new Vector2(20, 12), new Vector2(-20, 102));
 
-        RectTransform speaker = NewBox("Speaker", root, new Color(0.45f, 0.15f, 0.2f));
+        RectTransform speaker = NewBox("Speaker", root, Yellow);
+        Round(speaker);
         Place(speaker, new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -11), new Vector2(110, 11));
 
         var box = root.gameObject.AddComponent<DialogueBox>();
         box.speakerRoot = speaker.gameObject;
         box.speakerText = NewText("Text", speaker, 12, TextAlignmentOptions.Center);
+        box.speakerText.color = Ink;
         box.bodyText = NewText("Body", root, 12, TextAlignmentOptions.TopLeft);
+        box.bodyText.color = Cream;
         Place(box.bodyText.rectTransform, Vector2.zero, Vector2.one, new Vector2(14, 10), new Vector2(-14, -18));
         return root.gameObject;
     }
 
     static GameObject BuildCard()
     {
-        RectTransform root = NewBox("Card", null, new Color(0.93f, 0.89f, 0.8f));
+        RectTransform root = NewBox("Card", null, Cream);
+        Round(root);
         root.sizeDelta = new Vector2(72, 92);
         root.GetComponent<Image>().raycastTarget = true;
         root.gameObject.AddComponent<CanvasGroup>();
@@ -60,14 +72,15 @@ public static class BUiPrefabBuilder
         card.image = picture.GetComponent<Image>();
 
         card.titleText = NewText("Title", root, 12, TextAlignmentOptions.Center);
-        card.titleText.color = Color.black;
+        card.titleText.color = Ink;
         Place(card.titleText.rectTransform, Vector2.zero, new Vector2(1, 0), new Vector2(2, 1), new Vector2(-2, 34));
         return root.gameObject;
     }
 
     static GameObject BuildSlot()
     {
-        RectTransform root = NewBox("CardSlot", null, new Color(1, 1, 1, 0.15f));
+        RectTransform root = NewBox("CardSlot", null, Slot);
+        Round(root);
         root.sizeDelta = new Vector2(80, 100);
         root.GetComponent<Image>().raycastTarget = true;
         root.gameObject.AddComponent<CardSlot>();
@@ -106,6 +119,14 @@ public static class BUiPrefabBuilder
         image.color = color;
         image.raycastTarget = false;
         return rect;
+    }
+
+    // 사각형을 모서리가 둥근 상자로 바꾼다. 색은 Image.color로 정한다.
+    internal static void Round(RectTransform rect)
+    {
+        var image = rect.GetComponent<Image>();
+        image.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/B_Result/Art/bubble.png");
+        image.type = Image.Type.Sliced;
     }
 
     // 부모를 꽉 채우는 글자. 기본 폰트 Galmuri11 때문에 size는 12의 배수로만 쓴다.
