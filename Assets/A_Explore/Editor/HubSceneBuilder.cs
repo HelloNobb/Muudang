@@ -78,7 +78,7 @@ public static class HubSceneBuilder
     }
 
     // 화면 전체를 클릭 영역으로 덮고, 아래쪽에 말하는 사람 얼굴·이름표·대사를 담은 대사창을 둔다.
-    static TypingDialogue BuildDialogue(Transform parent)
+    internal static TypingDialogue BuildDialogue(Transform parent)
     {
         RectTransform root = NewBox("Dialogue", parent, Color.clear);
         Place(root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -129,7 +129,7 @@ public static class HubSceneBuilder
     }
 
     // 화면 중심 기준 position에 그림을 원본 크기로 놓는다. 그림 파일이 없으면 fallbackSize 단색 상자로 둔다.
-    static Image ArtImage(string name, Transform parent, string file, Vector2 position, Vector2 fallbackSize)
+    internal static Image ArtImage(string name, Transform parent, string file, Vector2 position, Vector2 fallbackSize)
     {
         RectTransform rect = NewBox(name, parent, Placeholder);
         var center = new Vector2(0.5f, 0.5f);

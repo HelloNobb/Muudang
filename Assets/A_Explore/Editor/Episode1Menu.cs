@@ -93,10 +93,15 @@ public static class Episode1Menu
         foreach (var id in RequiredEvidenceIds) episode.requiredEvidence.Add(cards[id]);
         episode.results = new List<VerdictResult>
         {
-            Result(Verdict.FactWithEvidence, 100, 10, 20, "바람은 무슨. 가방에 커피 쏟아 놓고, 수선집 사장한테 팔십만 원 주고 빌러 다니는 중이여."),
-            Result(Verdict.Fact, 60, 5, 10, "바람은 아니여. 뭘 숨기긴 하는디, 여자 문제는 아녀."),
-            Result(Verdict.False, 0, -10, -20, "…서연이라는 년이 있구먼. 단단히 붙들어야 쓰겄어."),
-            Result(Verdict.Unknown, 0, -5, -5, "…오늘은 신령님이 말씀을 아끼시네."),
+            // TODO(기획): 의뢰인 반응 대사는 임시
+            Result(Verdict.FactWithEvidence, 100, 10, 20, "바람은 무슨. 가방에 커피 쏟아 놓고, 수선집 사장한테 팔십만 원 주고 빌러 다니는 중이여.",
+                "의뢰인: ....", "의뢰인: 헉!!! 그러고 보니 요즘 그 가방이 안 보였어요...", "의뢰인: 맞는 것 같아요! 신령님, 감사합니다!"),
+            Result(Verdict.Fact, 60, 5, 10, "바람은 아니여. 뭘 숨기긴 하는디, 여자 문제는 아녀.",
+                "의뢰인: ....", "의뢰인: 바람은 아니라니... 다행이에요.", "의뢰인: 뭘 숨기는지는 제가 직접 물어볼게요."),
+            Result(Verdict.False, 0, -10, -20, "…서연이라는 년이 있구먼. 단단히 붙들어야 쓰겄어.",
+                "의뢰인: ....", "의뢰인: 아닌데요...", "의뢰인: 그 사람 그럴 사람 아니에요. 괜히 왔나 봐요..."),
+            Result(Verdict.Unknown, 0, -5, -5, "…오늘은 신령님이 말씀을 아끼시네.",
+                "의뢰인: ....", "의뢰인: 네? 그게 다예요...?", "의뢰인: 복채가 아깝네요..."),
         };
 
         AssetDatabase.SaveAssets();
@@ -119,12 +124,13 @@ public static class Episode1Menu
     }
 
     // 판정 하나의 대사와 보상을 묶는다.
-    static VerdictResult Result(Verdict verdict, int money, int reputation, int trust, string line)
+    static VerdictResult Result(Verdict verdict, int money, int reputation, int trust, string line, params string[] clientLines)
     {
         return new VerdictResult
         {
             verdict = verdict,
-            shamanLines = new List<string> { line },
+            shamanLines = new List<string> { $"무당: {line}" },
+            clientLines = new List<string>(clientLines),
             moneyDelta = money,
             reputationDelta = reputation,
             trustDelta = trust,

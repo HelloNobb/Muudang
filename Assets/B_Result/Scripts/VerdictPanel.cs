@@ -1,13 +1,17 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 제출 카드로 판정하고, 무당 대사 뒤에 복채·평판·신뢰도 변화를 보여준다.
+// 제출 카드로 판정하고, 무당 점괘와 의뢰인 반응을 보여준 뒤 암전하고 복채·평판·신뢰도 변화를 보여준다.
+// 나중에 판명되는 의뢰는 손님이 돌아간 뒤 빈 점집에 전화가 와서 반응을 듣는다.
 public class VerdictPanel : MonoBehaviour
 {
     public SubmitPanel submitPanel;
-    public DialogueBox dialogue;
+    public TypingDialogue dialogue;
+    public ScreenFader fader;
     public GameObject resultRoot;
     public TMP_Text moneyText;
     public TMP_Text reputationText;
@@ -17,11 +21,26 @@ public class VerdictPanel : MonoBehaviour
     public Color gainColor = new Color(0.5f, 0.9f, 0.5f);
     public Color lossColor = new Color(1f, 0.45f, 0.45f);
 
+    [Header("점집 무대")]
+    public GameObject stageRoot; // 점집 배경·의뢰인·탁자·전화기. 결과 리포트 때 끈다
+    public Image clientImage;
+    public RectTransform phone;
+
+    [Header("연출 시간(초)")]
+    public float fadeSeconds = 0.8f;
+    public float blackHoldSeconds = 1f; // 암전한 뒤 검은 화면에서 기다리는 시간
+    public float clientLeaveSeconds = 1f;
+    public float waitBeforeRingSeconds = 1.5f; // 빈 점집에서 전화가 울리기 전 대기
+    public float ringSeconds = 2f;
+    public int ringShakePixels = 2;
+    public float ringShakesPerSecond = 20f;
+
     VerdictResult result;
 
     void Start()
     {
         resultRoot.SetActive(false);
+        dialogue.gameObject.SetActive(false);
         nextButton.gameObject.SetActive(false);
         nextButton.onClick.AddListener(() => GameFlow.GoTo(Phase.Shop));
         if (GameState.Instance == null) return;
@@ -35,17 +54,73 @@ public class VerdictPanel : MonoBehaviour
             Debug.LogError($"VerdictPanel: {episode.name}에 {verdict} 결과가 없다.", episode);
             result = new VerdictResult { verdict = verdict };
         }
-        dialogue.Play(result.shamanLines, () => StartCoroutine(ApplyAndCount()));
+        StartCoroutine(Play(episode));
     }
 
+    // 암전 대기 → 점괘 → 의뢰인 반응(바로 또는 전화로) → 암전 → 결과 리포트 순서로 진행한다.
+    IEnumerator Play(EpisodeData episode)
+    {
+        yield return fader.Fade(1f, 0f); // 제출 화면에서 바로 검은 화면으로 끊는다
+        yield return new WaitForSeconds(blackHoldSeconds);
+        yield return fader.Fade(0f, fadeSeconds);
+
+        yield return PlayLines(result.shamanLines);
+        if (episode.delayedOutcome)
+        {
+            yield return PlayLines(episode.farewellLines);
+            clientImage.CrossFadeAlpha(0f, clientLeaveSeconds, false);
+            yield return new WaitForSeconds(clientLeaveSeconds);
+            yield return FadeThroughBlack(null);
+            yield return new WaitForSeconds(waitBeforeRingSeconds);
+            yield return RingPhone();
+        }
+        yield return PlayLines(result.clientLines);
+
+        yield return FadeThroughBlack(() =>
+        {
+            stageRoot.SetActive(false);
+            resultRoot.SetActive(true);
+        });
+        yield return ApplyAndCount();
+    }
+
+    // 마지막 줄까지 클릭해 넘길 때까지 기다린다. 대사창은 스스로 켜지고 꺼진다.
+    IEnumerator PlayLines(List<string> lines)
+    {
+        bool finished = false;
+        dialogue.Play(lines, () => finished = true);
+        yield return new WaitUntil(() => finished);
+    }
+
+    // 암전하고 검은 화면에서 blackHoldSeconds 기다린 뒤 밝아진다. whileBlack은 검은 동안 화면을 바꿀 때 쓴다.
+    IEnumerator FadeThroughBlack(Action whileBlack)
+    {
+        yield return fader.Fade(1f, fadeSeconds);
+        whileBlack?.Invoke();
+        yield return new WaitForSeconds(blackHoldSeconds);
+        yield return fader.Fade(0f, fadeSeconds);
+    }
+
+    // 전화기를 정수 픽셀만큼 좌우로 떨게 해 벨이 울리는 것을 보여준다.
+    IEnumerator RingPhone()
+    {
+        Vector2 home = phone.anchoredPosition;
+        for (float time = 0f; time < ringSeconds; time += Time.deltaTime)
+        {
+            int side = (int)(time * ringShakesPerSecond) % 2 == 0 ? 1 : -1;
+            phone.anchoredPosition = home + new Vector2(side * ringShakePixels, 0f);
+            yield return null;
+        }
+        phone.anchoredPosition = home;
+    }
+
+    // 결과를 적용하고 세 수치를 countSeconds 동안 세어 올린 뒤 다음 버튼을 띄운다.
     IEnumerator ApplyAndCount()
     {
         GameState state = GameState.Instance;
         int money = state.Money, reputation = state.Reputation, trust = state.Trust;
         state.ApplyResult(result);
 
-        dialogue.gameObject.SetActive(false);
-        resultRoot.SetActive(true);
         for (float time = 0f; time < countSeconds; time += Time.deltaTime)
         {
             ShowAll(time / countSeconds);

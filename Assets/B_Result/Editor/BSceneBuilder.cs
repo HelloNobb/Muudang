@@ -67,6 +67,11 @@ public static class BSceneBuilder
         screen.shopPanel = BuildShopPanel(canvas);
         AddPrefab<Hud>("Hud", canvas);
 
+        // HUD까지 덮도록 맨 마지막에 둔다.
+        RectTransform fader = NewBox("Fader", canvas, new Color(0f, 0f, 0f, 0f));
+        Place(fader, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        screen.verdictPanel.GetComponent<VerdictPanel>().fader = fader.gameObject.AddComponent<ScreenFader>();
+
         // 켤 패널은 ResultScreen이 Start에서 정한다. 그 전에 패널이 먼저 시작되지 않게 꺼 둔다.
         screen.submitPanel.SetActive(false);
         screen.verdictPanel.SetActive(false);
@@ -131,6 +136,16 @@ public static class BSceneBuilder
         var panel = root.gameObject.AddComponent<VerdictPanel>();
         panel.submitPanel = submit;
 
+        // 의뢰 듣기와 같은 무당 시점 점집. 그림과 대사창은 A의 점집 빌더 것을 같이 쓴다.
+        RectTransform stage = HubSceneBuilder.ArtImage("Stage", root, "request_room.png", Vector2.zero, new Vector2(640, 360)).rectTransform;
+        panel.stageRoot = stage.gameObject;
+        panel.clientImage = HubSceneBuilder.ArtImage("Client", stage, "portrait_client.png", Vector2.zero, new Vector2(128, 160));
+        HubSceneBuilder.ArtImage("Table", stage, "request_table.png", new Vector2(0, -120), new Vector2(640, 120));
+        RectTransform phone = NewBox("Phone", stage, Placeholder); // TODO(아트): 전화기 그림
+        Place(phone, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(204, -76), new Vector2(236, -52));
+        NewText("Text", phone, 12, TextAlignmentOptions.Center).text = "전화";
+        panel.phone = phone;
+
         RectTransform result = NewBox("Result", root, Panel);
         Place(result, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-140, -56), new Vector2(140, 84));
         var layout = result.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -141,7 +156,7 @@ public static class BSceneBuilder
         panel.reputationText = NewText("Reputation", result, 24, TextAlignmentOptions.Left);
         panel.trustText = NewText("Trust", result, 24, TextAlignmentOptions.Left);
 
-        panel.dialogue = AddPrefab<DialogueBox>("DialogueBox", root);
+        panel.dialogue = HubSceneBuilder.BuildDialogue(root);
         panel.nextButton = NewButton("NextButton", root, "다음", new Vector2(0.5f, 0), new Vector2(0, 80));
         return root.gameObject;
     }
