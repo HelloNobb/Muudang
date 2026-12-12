@@ -68,7 +68,7 @@ public static class BTitleBuilder
         NewPicture("Background", root, "Title/title_bg", Vector2.zero);
         NewPicture("Ghost", root, "Title/title_ghost", new Vector2(405, -8)).gameObject.AddComponent<Bobbing>();
         NewPicture("Logo", root, "Title/title_logo", new Vector2(20, -30));
-        title.startButton = NewRoundButton("StartButton", root, "시작하기", new Vector2(0, 1), new Vector2(180, -212), Yellow);
+        title.startButton = NewRoundButton("StartButton", root, "새 게임", new Vector2(0, 1), new Vector2(180, -212), Yellow);
         title.quitButton = NewRoundButton("QuitButton", root, "끝내기", new Vector2(0, 1), new Vector2(180, -248), Cream);
         return title;
     }
@@ -152,6 +152,10 @@ public static class BTitleBuilder
         button.GetComponent<Image>().color = color;
         UseBubble((RectTransform)button.transform);
         button.GetComponentInChildren<TMP_Text>().color = Ink;
+        ColorBlock colors = button.colors; // 기본값은 마우스를 올려도 거의 티가 나지 않는다.
+        colors.highlightedColor = new Color(0.85f, 0.85f, 0.85f);
+        colors.pressedColor = new Color(0.65f, 0.65f, 0.65f);
+        button.colors = colors;
         return button;
     }
 
