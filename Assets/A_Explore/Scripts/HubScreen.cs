@@ -1,19 +1,21 @@
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 점집 화면: 평판에 비례해 손님을 줄 세우고, 의뢰받기를 누르면 맨 앞 손님이 방석까지 걸어와
-// 비주얼노벨식으로 의뢰를 듣는다. 질문을 보여 준 뒤 지도 펼치기로 Explore에 간다.
+// 점집 화면: 평판에 비례해 문 밖에 손님을 줄 세운다. 의뢰받기를 누르면 맨 앞 손님이 방석까지 걸어오고,
+// 무당 시점 화면으로 넘어가 의뢰를 듣는다. 생년월일 쪽지가 뜨면 유령이 쪽지로 빨려 들어가고 지도로 간다.
 public class HubScreen : MonoBehaviour
 {
     [SerializeField] GameState gameStatePrefab;
+    [SerializeField] ScreenFader fader;
 
     [Header("손님 줄")]
     [SerializeField] RectTransform room;
     [SerializeField] Image customerPrefab;
     [SerializeField] Sprite[] customerSprites;           // 비어 있으면 프리팹 모양 그대로
-    [SerializeField] Vector2 queueFront = new Vector2(250, -125); // 맨 앞 손님 위치(화면 중심 기준 픽셀)
-    [SerializeField] Vector2 queueSpacing = new Vector2(0, 40);
+    [SerializeField] Vector2 queueFront = new Vector2(0, -150); // 맨 앞 손님 위치(화면 중심 기준 픽셀, 문 앞)
+    [SerializeField] Vector2 queueSpacing = new Vector2(34, 0);
     [SerializeField] int minCustomers = 1;               // TODO(기획)
     [SerializeField] int reputationPerCustomer = 10;     // TODO(기획): 평판 몇마다 한 명 더
     [SerializeField] int maxCustomers = 6;               // TODO(기획)
@@ -25,15 +27,17 @@ public class HubScreen : MonoBehaviour
     [SerializeField] Vector2 seatOffset = new Vector2(0, 16); // 방석 기준 손님이 멈출 위치
     [SerializeField] float walkSpeed = 90f;                   // 초당 기준 픽셀
 
-    [Header("의뢰 듣기")]
-    [SerializeField] VisualNovelDialogue dialogue;
-    [SerializeField] GameObject questionRoot; // 질문과 지도 펼치기 버튼을 함께 담는다
-    [SerializeField] TMP_Text questionText;
-    [SerializeField] Button mapButton;
+    [Header("의뢰 듣기(무당 시점)")]
+    [SerializeField] GameObject requestView;
+    [SerializeField] TypingDialogue dialogue;
+    [SerializeField] RectTransform note;        // 생년월일 쪽지
+    [SerializeField] TMP_Text noteText;
+    [SerializeField] RectTransform ghost;       // 쪽지로 빨려 들어가는 유령
+    [SerializeField] float notePauseSeconds = 0.8f;
+    [SerializeField] float suckSeconds = 1f;
+    [SerializeField] float suckSpinDegrees = 540f;
 
     RectTransform frontCustomer;
-    Vector2 walkPosition;
-    bool walking;
 
     // Boot를 거치지 않고 실행했으면 GameState를 만든다.
     void Awake()
@@ -59,44 +63,66 @@ public class HubScreen : MonoBehaviour
 
         queueText.text = $"줄 선 손님 {count}명";
         requestButton.interactable = count > 0;
-        requestButton.onClick.AddListener(StartWalking);
-        mapButton.onClick.AddListener(OpenMap);
+        requestButton.onClick.AddListener(() => StartCoroutine(TakeRequest()));
+        requestView.SetActive(false);
         dialogue.gameObject.SetActive(false);
-        questionRoot.SetActive(false);
+        note.gameObject.SetActive(false);
+        ghost.gameObject.SetActive(false);
     }
 
-    // 맨 앞 손님을 방석 쪽으로 걷게 하고, 도착하면 의뢰 대사를 시작한다.
-    void Update()
+    // 의뢰받기부터 지도로 넘어가기까지의 연출을 순서대로 진행한다.
+    IEnumerator TakeRequest()
     {
-        if (!walking) return;
-        Vector2 seat = cushion.anchoredPosition + seatOffset;
-        walkPosition = Vector2.MoveTowards(walkPosition, seat, walkSpeed * Time.deltaTime);
-        frontCustomer.anchoredPosition = new Vector2(Mathf.Round(walkPosition.x), Mathf.Round(walkPosition.y));
-        if (walkPosition != seat) return;
-        walking = false;
         requestButton.gameObject.SetActive(false);
-        dialogue.Play(GameState.Instance.CurrentEpisode.requestLines, ShowQuestion);
-    }
+        yield return WalkToCushion();
 
-    // 의뢰받기를 한 번만 받는다.
-    void StartWalking()
-    {
-        requestButton.interactable = false;
-        walkPosition = frontCustomer.anchoredPosition;
-        walking = true;
-    }
+        yield return fader.FadeOut();
+        requestView.SetActive(true);
+        yield return fader.FadeIn();
 
-    // 의뢰 대사가 끝나면 질문을 크게 보여 준다.
-    void ShowQuestion()
-    {
-        questionText.text = GameState.Instance.CurrentEpisode.question;
-        questionRoot.SetActive(true);
-    }
+        EpisodeData episode = GameState.Instance.CurrentEpisode;
+        bool finished = false;
+        dialogue.Play(episode.requestLines, () => finished = true);
+        yield return new WaitUntil(() => finished);
 
-    // 에피소드를 새로 시작해 카드·영적능력을 초기화하고 지도로 간다.
-    void OpenMap()
-    {
-        GameState.Instance.StartEpisode(GameState.Instance.CurrentEpisode);
+        noteText.text = $"{episode.clientName}\n{episode.birthDate}";
+        note.gameObject.SetActive(true);
+        ghost.gameObject.SetActive(true);
+        yield return new WaitForSeconds(notePauseSeconds);
+        yield return SuckGhostIntoNote();
+
+        yield return fader.FadeOut();
+        GameState.Instance.StartEpisode(episode);
         GameFlow.GoTo(Phase.Explore);
+    }
+
+    // 맨 앞 손님을 방석까지 정수 픽셀 단위로 걷게 한다.
+    IEnumerator WalkToCushion()
+    {
+        Vector2 seat = cushion.anchoredPosition + seatOffset;
+        Vector2 position = frontCustomer.anchoredPosition;
+        while (position != seat)
+        {
+            position = Vector2.MoveTowards(position, seat, walkSpeed * Time.deltaTime);
+            frontCustomer.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
+            yield return null;
+        }
+    }
+
+    // 유령이 빙글 돌며 작아지면서 점점 빠르게 쪽지로 빨려 들어간다.
+    IEnumerator SuckGhostIntoNote()
+    {
+        Vector2 start = ghost.anchoredPosition;
+        for (float time = 0f; time < suckSeconds; time += Time.deltaTime)
+        {
+            float progress = time / suckSeconds;
+            float eased = progress * progress;
+            Vector2 position = Vector2.Lerp(start, note.anchoredPosition, eased);
+            ghost.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
+            ghost.localScale = Vector3.one * (1f - eased);
+            ghost.localRotation = Quaternion.Euler(0f, 0f, suckSpinDegrees * eased);
+            yield return null;
+        }
+        ghost.gameObject.SetActive(false);
     }
 }

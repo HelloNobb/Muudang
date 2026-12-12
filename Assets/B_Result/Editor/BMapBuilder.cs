@@ -5,12 +5,11 @@ using UnityEngine;
 using UnityEngine.UI;
 using static BUiPrefabBuilder;
 
-// Explore 씬에서 쓰는 지도와 페이드인 프리팹을 만든다. 다시 실행하면 같은 경로에 덮어쓴다(GUID 유지).
+// Explore 씬에서 쓰는 지도 프리팹을 만든다. 다시 실행하면 같은 경로에 덮어쓴다(GUID 유지).
 public static class BMapBuilder
 {
     const string Art = "Assets/B_Result/Art";
     public const string MapPath = Folder + "/Map.prefab";
-    public const string FadeInPath = Folder + "/FadeIn.prefab";
     static readonly Color Cream = new Color32(255, 246, 230, 255);
     static readonly Color Ink = new Color32(59, 44, 74, 255);
     static readonly Color Ground = new Color(0.42f, 0.42f, 0.42f);
@@ -24,7 +23,6 @@ public static class BMapBuilder
 
         Save(BuildBuilding());
         Save(BuildMap());
-        Save(BuildFadeIn());
         AssetDatabase.SaveAssets();
     }
 
@@ -107,17 +105,6 @@ public static class BMapBuilder
         // 회색 배경에서도 위쪽 흰 글자(남은 시간)가 읽히게 어두운 판을 깐다.
         RectTransform plate = NewBox("TimerPlate", root, new Color(Panel.r, Panel.g, Panel.b, 0.85f));
         Place(plate, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-60, -22), new Vector2(60, 0));
-        return root.gameObject;
-    }
-
-    static GameObject BuildFadeIn()
-    {
-        RectTransform root = NewBox("FadeIn", null, Color.black);
-        Place(root, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        var fade = root.gameObject.AddComponent<FadeIn>();
-        fade.cover = root.GetComponent<Image>();
-        fade.cover.raycastTarget = true;
-        fade.cover.enabled = false;
         return root.gameObject;
     }
 
