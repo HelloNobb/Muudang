@@ -6,7 +6,7 @@ using UnityEngine.UI;
 [RequireComponent(typeof(Image))]
 public class ScreenFader : MonoBehaviour
 {
-    [SerializeField] float seconds = 0.5f;
+    [SerializeField] float startSeconds = 0.5f; // 씬이 열릴 때 밝아지는 시간
 
     Image cover;
 
@@ -19,24 +19,13 @@ public class ScreenFader : MonoBehaviour
     // 씬이 열리면 밝아진다.
     void Start()
     {
-        StartCoroutine(FadeIn());
+        StartCoroutine(Fade(0f, startSeconds));
     }
 
-    // 화면을 검게 덮는다.
-    public IEnumerator FadeOut()
+    // 덮개 투명도를 지금 값에서 to(1 = 완전히 검게)로 seconds 동안 바꾼다. 덮여 있는 동안은 클릭을 막는다.
+    public IEnumerator Fade(float to, float seconds)
     {
-        return Fade(0f, 1f);
-    }
-
-    // 검은 화면을 걷어 낸다.
-    public IEnumerator FadeIn()
-    {
-        return Fade(1f, 0f);
-    }
-
-    // 덮개 투명도를 from에서 to로 바꾼다. 화면이 덮여 있는 동안은 클릭을 막는다.
-    IEnumerator Fade(float from, float to)
-    {
+        float from = cover.color.a;
         cover.raycastTarget = true;
         for (float time = 0f; time < seconds; time += Time.deltaTime)
         {

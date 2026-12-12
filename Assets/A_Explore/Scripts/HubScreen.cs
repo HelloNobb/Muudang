@@ -32,10 +32,20 @@ public class HubScreen : MonoBehaviour
     [SerializeField] TypingDialogue dialogue;
     [SerializeField] RectTransform note;        // 생년월일 쪽지
     [SerializeField] TMP_Text noteText;
-    [SerializeField] RectTransform ghost;       // 쪽지로 빨려 들어가는 유령
-    [SerializeField] float notePauseSeconds = 0.8f;
-    [SerializeField] float suckSeconds = 1f;
-    [SerializeField] float suckSpinDegrees = 540f;
+    [SerializeField] Image ghost;               // 쪽지로 빨려 들어가는 유령
+
+    [Header("연출 시간(초)")]
+    [SerializeField] float sceneFadeSeconds = 0.5f;   // 점집 → 무당 시점 전환
+    [SerializeField] float beforeNoteSeconds = 1f;    // 생년월일을 들은 뒤 쪽지가 뜨기 전 뜸
+    [SerializeField] float notePopSeconds = 0.4f;
+    [SerializeField] float noteOvershoot = 1.2f;      // 쪽지가 튀어나올 때 잠깐 커지는 배율
+    [SerializeField] float afterNoteSeconds = 1.2f;
+    [SerializeField] float ghostAppearSeconds = 0.8f;
+    [SerializeField] int ghostScale = 2;              // 나타날 때 유령 크기(정수 배율)
+    [SerializeField] float suckSeconds = 1.1f;
+    [SerializeField] float suckSpinDegrees = 720f;
+    [SerializeField] float afterSuckSeconds = 0.6f;
+    [SerializeField] float finalFadeSeconds = 1.5f;
 
     RectTransform frontCustomer;
 
@@ -76,22 +86,24 @@ public class HubScreen : MonoBehaviour
         requestButton.gameObject.SetActive(false);
         yield return WalkToCushion();
 
-        yield return fader.FadeOut();
+        yield return fader.Fade(1f, sceneFadeSeconds);
         requestView.SetActive(true);
-        yield return fader.FadeIn();
+        yield return fader.Fade(0f, sceneFadeSeconds);
 
         EpisodeData episode = GameState.Instance.CurrentEpisode;
         bool finished = false;
         dialogue.Play(episode.requestLines, () => finished = true);
         yield return new WaitUntil(() => finished);
 
+        yield return new WaitForSeconds(beforeNoteSeconds);
         noteText.text = $"{episode.clientName}\n{episode.birthDate}";
-        note.gameObject.SetActive(true);
-        ghost.gameObject.SetActive(true);
-        yield return new WaitForSeconds(notePauseSeconds);
+        yield return PopNote();
+        yield return new WaitForSeconds(afterNoteSeconds);
+        yield return AppearGhost();
         yield return SuckGhostIntoNote();
+        yield return new WaitForSeconds(afterSuckSeconds);
 
-        yield return fader.FadeOut();
+        yield return fader.Fade(1f, finalFadeSeconds);
         GameState.Instance.StartEpisode(episode);
         GameFlow.GoTo(Phase.Explore);
     }
@@ -109,20 +121,59 @@ public class HubScreen : MonoBehaviour
         }
     }
 
-    // 유령이 빙글 돌며 작아지면서 점점 빠르게 쪽지로 빨려 들어간다.
+    // 쪽지가 0에서 잠깐 크게 튀어나왔다가 제 크기로 돌아온다.
+    IEnumerator PopNote()
+    {
+        note.gameObject.SetActive(true);
+        for (float time = 0f; time < notePopSeconds; time += Time.deltaTime)
+        {
+            float progress = time / notePopSeconds;
+            float scale = progress < 0.7f
+                ? Mathf.Lerp(0f, noteOvershoot, progress / 0.7f)
+                : Mathf.Lerp(noteOvershoot, 1f, (progress - 0.7f) / 0.3f);
+            note.localScale = Vector3.one * scale;
+            yield return null;
+        }
+        note.localScale = Vector3.one;
+    }
+
+    // 유령이 투명한 상태에서 서서히 나타난다.
+    IEnumerator AppearGhost()
+    {
+        ghost.gameObject.SetActive(true);
+        ghost.rectTransform.localScale = Vector3.one * ghostScale;
+        for (float time = 0f; time < ghostAppearSeconds; time += Time.deltaTime)
+        {
+            SetGhostAlpha(time / ghostAppearSeconds);
+            yield return null;
+        }
+        SetGhostAlpha(1f);
+    }
+
+    // 유령이 짧게 버티다 확 빨라지며, 빙글 돌고 작아지고 옅어지면서 쪽지로 빨려 들어간다.
     IEnumerator SuckGhostIntoNote()
     {
-        Vector2 start = ghost.anchoredPosition;
+        RectTransform rect = ghost.rectTransform;
+        Vector2 start = rect.anchoredPosition;
         for (float time = 0f; time < suckSeconds; time += Time.deltaTime)
         {
             float progress = time / suckSeconds;
-            float eased = progress * progress;
+            float eased = progress * progress * progress * progress;
             Vector2 position = Vector2.Lerp(start, note.anchoredPosition, eased);
-            ghost.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
-            ghost.localScale = Vector3.one * (1f - eased);
-            ghost.localRotation = Quaternion.Euler(0f, 0f, suckSpinDegrees * eased);
+            rect.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
+            rect.localScale = Vector3.one * (ghostScale * (1f - eased));
+            rect.localRotation = Quaternion.Euler(0f, 0f, suckSpinDegrees * eased);
+            SetGhostAlpha(1f - eased * 0.5f);
             yield return null;
         }
         ghost.gameObject.SetActive(false);
+    }
+
+    // 유령 이미지의 투명도를 바꾼다.
+    void SetGhostAlpha(float alpha)
+    {
+        Color color = ghost.color;
+        color.a = alpha;
+        ghost.color = color;
     }
 }
