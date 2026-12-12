@@ -10,7 +10,14 @@ public class CardSlot : MonoBehaviour, IDropHandler
     public void OnDrop(PointerEventData eventData)
     {
         if (eventData.pointerDrag == null || !eventData.pointerDrag.TryGetComponent(out DraggableCard card)) return;
-        if (Card != null) Card.ReturnHome();
+        Assign(card);
+    }
+
+    // 카드를 이 슬롯에 배치한다. 이미 카드가 있으면 목록으로 돌려보낸다.
+    public void Assign(DraggableCard card)
+    {
+        if (card == null) return;
+        if (Card != null && Card != card) Card.ReturnHome();
         Card = card;
         card.PlaceIn(this);
     }

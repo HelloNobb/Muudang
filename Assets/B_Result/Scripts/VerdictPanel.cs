@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 // 제출 카드로 판정하고, 무당 점괘와 의뢰인 반응을 보여준 뒤 암전하고 복채·평판·신뢰도 변화를 보여준다.
@@ -55,6 +56,14 @@ public class VerdictPanel : MonoBehaviour
             result = new VerdictResult { verdict = verdict };
         }
         StartCoroutine(Play(episode));
+    }
+
+    void Update()
+    {
+        if (nextButton == null || !nextButton.gameObject.activeInHierarchy || !nextButton.interactable) return;
+        var keys = Keyboard.current;
+        if (keys != null && (keys.spaceKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame || keys.eKey.wasPressedThisFrame))
+            nextButton.onClick.Invoke();
     }
 
     // 암전 대기 → 점괘 → 의뢰인 반응(바로 또는 전화로) → 암전 → 결과 리포트 순서로 진행한다.

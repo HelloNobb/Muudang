@@ -28,8 +28,18 @@ public static class SmokeTestRunner
         passed = true;
         report.Clear();
         EditorSceneManager.OpenScene(scenePath);
+        EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+        EditorApplication.playModeStateChanged += OnPlayModeChanged;
+        EditorApplication.update -= Tick;
         EditorApplication.update += Tick;
         EditorApplication.EnterPlaymode();
+    }
+
+    static void OnPlayModeChanged(PlayModeStateChange state)
+    {
+        if (state != PlayModeStateChange.ExitingPlayMode) return;
+        EditorApplication.update -= Tick;
+        EditorApplication.playModeStateChanged -= OnPlayModeChanged;
     }
 
     // 점검 결과 한 줄을 기록한다.

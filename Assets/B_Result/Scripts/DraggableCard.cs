@@ -4,34 +4,42 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// 목록과 슬롯 사이를 드래그로 옮기는 장면 카드. 클릭하면 Clicked를 알린다.
+// 목록과 슬롯 사이를 드래그로 옮기는 장면 카드. 클릭·호버를 알린다.
 [RequireComponent(typeof(CanvasGroup))]
-public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
+public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler,
+    IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
 {
     public Image image;
     public TMP_Text titleText;
 
     public SceneCardData Data { get; private set; }
+    public bool InSlot => slot != null;
     public event Action<DraggableCard> Clicked;
+    public event Action<DraggableCard> RightClicked;
+    public event Action<DraggableCard> Hovered;
+    public event Action<DraggableCard> Unhovered;
 
     Transform home; // 슬롯 밖에 놓으면 돌아갈 카드 목록
     CardSlot slot;
     RectTransform dragLayer;
+    bool dragging;
 
     // 카드 내용을 채운다. 이때의 부모를 돌아갈 목록으로 기억한다.
-    public void Bind(SceneCardData data)
+    public void Bind(SceneCardData data, Sprite picture)
     {
         Data = data;
         home = transform.parent;
         titleText.text = data.title;
-        if (data.image == null) return;
-        image.sprite = data.image;
+        if (picture == null) return;
+        image.sprite = picture;
         image.color = Color.white;
         image.SetNativeSize();
     }
 
     public void OnBeginDrag(PointerEventData eventData)
     {
+        dragging = true;
+        Unhovered?.Invoke(this);
         LeaveSlot();
         dragLayer = (RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform;
         transform.SetParent(dragLayer, true); // 다른 UI 위에 그려지게 한다.
@@ -49,13 +57,32 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
     // 슬롯의 OnDrop이 먼저 불린다. 슬롯이 받지 않았으면 목록으로 돌아간다.
     public void OnEndDrag(PointerEventData eventData)
     {
+        dragging = false;
         GetComponent<CanvasGroup>().blocksRaycasts = true;
         if (slot == null) ReturnHome();
     }
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (!eventData.dragging) Clicked?.Invoke(this);
+        if (eventData.dragging) return;
+        if (eventData.button == PointerEventData.InputButton.Right) RightClicked?.Invoke(this);
+        else if (eventData.button == PointerEventData.InputButton.Left) Clicked?.Invoke(this);
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (!dragging) Hovered?.Invoke(this);
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        Unhovered?.Invoke(this);
+    }
+
+    void OnDisable()
+    {
+        dragging = false;
+        Unhovered?.Invoke(this);
     }
 
     // 슬롯 가운데에 놓는다. CardSlot이 부른다.

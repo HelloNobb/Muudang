@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 // 대사창: 말하는 사람의 얼굴과 이름을 띄우고 대사를 한 글자씩 타이핑한다.
@@ -39,18 +40,27 @@ public class TypingDialogue : MonoBehaviour, IPointerClickHandler
         Next();
     }
 
-    // 클릭으로 타이핑을 건너뛰거나 다음 줄로 넘긴다.
-    public void OnPointerClick(PointerEventData eventData)
+    // 클릭·키보드로 타이핑을 건너뛰거나 다음 줄로 넘긴다.
+    public void OnPointerClick(PointerEventData eventData) => Advance();
+
+    void Advance()
     {
         if (lines == null) return;
         if (bodyText.maxVisibleCharacters < bodyText.text.Length) bodyText.maxVisibleCharacters = bodyText.text.Length;
         else Next();
     }
 
-    // 보이는 글자 수를 시간에 따라 늘린다.
+    // 보이는 글자 수를 시간에 따라 늘리고, Space/Enter/E 입력도 받는다.
     void Update()
     {
-        if (lines == null || bodyText.maxVisibleCharacters >= bodyText.text.Length) return;
+        if (lines == null) return;
+        var keys = Keyboard.current;
+        if (keys != null && (keys.spaceKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame || keys.eKey.wasPressedThisFrame))
+        {
+            Advance();
+            return;
+        }
+        if (bodyText.maxVisibleCharacters >= bodyText.text.Length) return;
         visibleCharacters += charactersPerSecond * Time.deltaTime;
         bodyText.maxVisibleCharacters = Mathf.Min((int)visibleCharacters, bodyText.text.Length);
     }

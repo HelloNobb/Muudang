@@ -18,21 +18,39 @@ public class MapBuilding : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
     public LocationData Location { get; private set; }
 
+    static readonly Color TagCream = new Color32(255, 246, 230, 255);
+    static readonly Color TagHover = new Color32(255, 211, 122, 255);
+
     MapView.Place place;
+    Image nameTagImage;
+    Vector2 basePicturePos;
 
     public void Setup(LocationData location, MapView.Place mapPlace, Action<LocationData> onSelect)
     {
         Location = location;
         place = mapPlace;
+        nameTagImage = nameTag != null ? nameTag.GetComponent<Image>() : null;
         nameText.text = location.displayName;
         button.onClick.AddListener(() => onSelect(location));
         placeholderText.text = location.displayName;
+        var outline = picture.GetComponent<Outline>();
         if (place.colorSprite != null)
         {
             placeholderText.gameObject.SetActive(false);
+            // UI Outline은 픽셀아트 스프라이트를 대각선 4회 중복 복제해 경계를 흐리게 하므로 끈다.
+            if (outline != null) outline.enabled = false;
             picture.sprite = place.colorSprite;
             picture.SetNativeSize();
-            ((RectTransform)transform).sizeDelta = picture.rectTransform.sizeDelta;
+            var size = picture.rectTransform.sizeDelta;
+            ((RectTransform)transform).sizeDelta = size;
+            // 홀수 폭 스프라이트(pivot.x = 0.5)가 반픽셀 걸리지 않게 정수 픽셀에 맞춘다.
+            basePicturePos = new Vector2(Mathf.RoundToInt(size.x) % 2 == 1 ? 0.5f : 0f, 0f);
+            picture.rectTransform.anchoredPosition = basePicturePos;
+        }
+        else
+        {
+            if (outline != null) outline.enabled = true;
+            basePicturePos = Vector2.zero;
         }
         Refresh();
     }
@@ -45,10 +63,15 @@ public class MapBuilding : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
     void Refresh()
     {
-        bool done = Location.props.Count > 0
-            && Location.props.TrueForAll(prop => GameState.Instance.CollectedCards.Contains(prop.card));
+        int collected = 0;
+        var cards = GameState.Instance != null ? GameState.Instance.CollectedCards : null;
+        if (cards != null)
+            foreach (var prop in Location.props)
+                if (prop != null && cards.Contains(prop.card)) collected++;
+        bool done = Location.props.Count > 0 && collected >= Location.props.Count;
         button.interactable = !done;
         stamp.SetActive(done);
+        nameText.text = !done && collected > 0 ? $"{Location.displayName} ({collected}장)" : Location.displayName;
         if (place.colorSprite != null)
         {
             picture.sprite = done && place.graySprite != null ? place.graySprite : place.colorSprite;
@@ -70,8 +93,10 @@ public class MapBuilding : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
     void ShowHover(bool on)
     {
+        bool active = on && button.interactable;
         nameTag.SetActive(button.interactable);
-        picture.rectTransform.anchoredPosition = on && button.interactable ? Vector2.up * hoverLift : Vector2.zero;
-        if (on) transform.SetAsLastSibling(); // 이름표가 옆 건물에 가리지 않게 한다.
+        if (nameTagImage != null) nameTagImage.color = active ? TagHover : TagCream;
+        picture.rectTransform.anchoredPosition = active ? basePicturePos + Vector2.up * hoverLift : basePicturePos;
+        if (active) transform.SetAsLastSibling(); // 이름표가 옆 건물에 가리지 않게 한다.
     }
 }
