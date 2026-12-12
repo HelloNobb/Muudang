@@ -25,6 +25,7 @@ public static class GameFlow
             case Phase.Request: return "Request";
             case Phase.Explore: return "Explore";
             case Phase.Ending: return "Ending";
+            case Phase.Hub: return "Hub";
             default: return "Result"; // Submit, Verdict, Shop
         }
     }

@@ -4,7 +4,7 @@ using UnityEngine;
 public class BootLoader : MonoBehaviour
 {
     [SerializeField] GameState gameStatePrefab;
-    [SerializeField] bool skipRequestForDebug; // TODO(cheat): Request 씬이 생기면 끈다
+    [SerializeField] bool skipRequestForDebug; // TODO(cheat): 켜면 Hub·Request를 건너뛰고 바로 Explore
 
     // GameState가 없으면 프리팹으로 만들고, 첫 에피소드로 게임을 시작한다.
     void Start()
@@ -12,6 +12,6 @@ public class BootLoader : MonoBehaviour
         if (GameState.Instance == null) Instantiate(gameStatePrefab);
         var state = GameState.Instance;
         state.StartEpisode(state.Episodes[0]);
-        GameFlow.GoTo(skipRequestForDebug ? Phase.Explore : Phase.Request);
+        GameFlow.GoTo(skipRequestForDebug ? Phase.Explore : Phase.Hub);
     }
 }

@@ -11,18 +11,18 @@
 주제 "모든 이득에는 대가가 있다": 장면을 조회할 때마다 영적능력이 줄어든다.
 
 ## 게임 흐름 (Phase)
-Boot → Request(의뢰 듣기) → Explore(지도·장소 탐색) → Submit(장면 1~3장 제출)
-→ Verdict(무당 판정) → Shop(업그레이드) → 다음 Request 또는 Ending
+Boot → Hub(점집: 손님 줄, 의뢰받기) → Request(의뢰 듣기) → Explore(지도·장소 탐색) → Submit(장면 1~3장 제출)
+→ Verdict(무당 판정) → Shop(업그레이드) → 다음 의뢰면 Hub, 끝이면 Ending
 
 ## 담당
-- A: _Shared 최초 작성, Boot, Explore, 에피소드1 데이터 에셋, 한글 폰트
+- A: _Shared 최초 작성, Boot, Hub(점집 메인 화면), Explore, 에피소드1 데이터 에셋, 한글 폰트
 - B: Request, Submit, Verdict, Shop, Ending, HUD
 
 ## 폴더·씬 규칙 (병합 충돌 방지)
 - Assets/_Shared/   공용 (Scripts/Data, Scripts/Core, Fonts, Data/Episodes)
 - Assets/A_Explore/ A 전용
 - Assets/B_Result/  B 전용
-- 씬: Boot.unity, Explore.unity → A / Request.unity, Result.unity, Ending.unity → B
+- 씬: Boot.unity, Hub.unity, Explore.unity → A / Request.unity, Result.unity, Ending.unity → B
 - 자기 폴더와 자기 씬만 수정한다.
 - _Shared는 A가 맨 처음 만들어 푸시한다. 이후 _Shared를 바꿔야 하면 작업을 멈추고
   사람에게 "무엇을, 왜" 먼저 보고한다. 이름 변경·삭제는 금지.
@@ -37,7 +37,7 @@ Boot → Request(의뢰 듣기) → Explore(지도·장소 탐색) → Submit(�
 ## 공용 데이터 (ScriptableObject, Assets/_Shared/Scripts/Data)
 enum CardType { Fact, Fake, Neutral }
 enum Verdict  { Unknown, False, Fact, FactWithEvidence }   // 모름 / 거짓 / 팩트 / 근거+팩트
-enum Phase    { Boot, Request, Explore, Submit, Verdict, Shop, Ending }
+enum Phase    { Boot, Request, Explore, Submit, Verdict, Shop, Ending, Hub }   // 새 값은 맨 뒤에만 추가
 
 SceneCardData   : string id, string title, string description, Sprite image(null 허용), CardType type
 PropData        : string id, string displayName, int spiritCost, SceneCardData card,
@@ -74,7 +74,7 @@ GameFlow (static)
 - Phase Current
 - event Action<Phase> OnPhaseChanged  // 같은 씬 안 패널 전환용 (Result 씬)
 - void GoTo(Phase phase)
-  Request → Request.unity / Explore → Explore.unity /
+  Hub → Hub.unity / Request → Request.unity / Explore → Explore.unity /
   Submit·Verdict·Shop → Result.unity (씬 안에서 패널 전환) / Ending → Ending.unity
   이미 그 씬이면 다시 로드하지 않고 OnPhaseChanged만 발생한다.
   새 씬은 Start에서 GameFlow.Current를 읽어 어떤 패널을 열지 정한다.
