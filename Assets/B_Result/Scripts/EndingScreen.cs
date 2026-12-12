@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // 최종 복채·평판과 마무리 문구를 보여주고 처음으로 돌려보낸다.
@@ -18,10 +19,10 @@ public class EndingScreen : MonoBehaviour
         statsText.text = $"최종 복채  {GameState.Instance.Money}\n최종 평판  {GameState.Instance.Reputation}";
     }
 
-    // GameState를 없애 다음 판의 Boot가 초기값으로 새로 만들게 한다.
+    // GameState를 없애 다음 판의 Boot가 초기값으로 새로 만들게 하고 시작화면으로 돌아간다.
     void Restart()
     {
         if (GameState.Instance != null) Destroy(GameState.Instance.gameObject);
-        GameFlow.GoTo(Phase.Boot);
+        SceneManager.LoadScene("Title");
     }
 }

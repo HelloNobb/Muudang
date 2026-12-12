@@ -13,7 +13,7 @@ using static BUiPrefabBuilder;
 // 모든 좌표는 640×360 캔버스 기준 픽셀이다.
 public static class BSceneBuilder
 {
-    const string SceneFolder = "Assets/B_Result/Scenes";
+    internal const string SceneFolder = "Assets/B_Result/Scenes";
     static readonly Color Background = new Color(0.2f, 0.18f, 0.25f);
     static readonly Color ButtonColor = new Color(0.45f, 0.15f, 0.2f);
 
@@ -182,7 +182,7 @@ public static class BSceneBuilder
     }
 
     // 카메라, 640×360 기준 픽셀 캔버스, 새 Input System용 EventSystem이 있는 빈 씬을 연다.
-    static Transform NewScene()
+    internal static Transform NewScene()
     {
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
         var camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>();
@@ -216,7 +216,7 @@ public static class BSceneBuilder
             Debug.LogWarning("에피소드 에셋이 아직 없다. A의 에셋을 받은 뒤 다시 생성하거나 StandaloneBootstrap에 직접 넣을 것.");
     }
 
-    static void SaveScene(string name)
+    internal static void SaveScene(string name)
     {
         EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), $"{SceneFolder}/{name}.unity");
     }
@@ -240,7 +240,7 @@ public static class BSceneBuilder
     }
 
     // HUD 아래를 채우는 투명 패널.
-    static RectTransform NewPanel(string name, Transform parent)
+    internal static RectTransform NewPanel(string name, Transform parent)
     {
         RectTransform rect = NewRect(name, parent);
         Place(rect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -248,7 +248,7 @@ public static class BSceneBuilder
     }
 
     // 120×30 버튼. position은 anchor에서 버튼 중심까지의 거리다.
-    static Button NewButton(string name, Transform parent, string label, Vector2 anchor, Vector2 position)
+    internal static Button NewButton(string name, Transform parent, string label, Vector2 anchor, Vector2 position)
     {
         RectTransform rect = NewBox(name, parent, ButtonColor);
         rect.GetComponent<Image>().raycastTarget = true;
