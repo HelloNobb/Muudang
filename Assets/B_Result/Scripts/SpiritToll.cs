@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // 기억을 읽은 대가를 화면으로 보여 준다. 영적능력이 줄수록 탐색 중인 유령이 흐려지고 시야가 좁아진다.
-// 기억을 읽는 순간에는 유령에게서 고리가 퍼지고 줄어든 값이 떠오른다.
+// 기억을 읽는 순간에는 유령에게서 고리가 퍼지고 줄어든 값이 떠오른다. 소진 안내 글은 탐색 화면(ExploreScreen)이 띄운다.
 public class SpiritToll : MonoBehaviour
 {
     public Canvas canvas;
@@ -13,7 +13,6 @@ public class SpiritToll : MonoBehaviour
     public RawImage ripple;
     public int rippleFrames = 8;
     public TMP_Text floatText;
-    public GameObject banner;
 
     [Range(0f, 1f)] public float minGhostAlpha = 0.3f; // 영적능력이 0일 때 유령이 보이는 정도
     [Range(0f, 1f)] public float maxVignette = 0.55f;  // 가장 어두울 때도 물건이 보이게 한다
@@ -21,7 +20,6 @@ public class SpiritToll : MonoBehaviour
     public float fadeSeconds = 0.9f;
     public float effectSeconds = 0.7f;
     public float floatSeconds = 1.1f;
-    public float bannerSeconds = 3f;
 
     public float Shown { get; private set; } = 1f; // 화면에 반영된 영적능력 비율. 자동 점검용
 
@@ -29,7 +27,7 @@ public class SpiritToll : MonoBehaviour
     int spirit;
     CanvasGroup ghost;
     Hud hud;
-    float effectTime = 99f, floatTime = 99f, bannerTime = 99f;
+    float effectTime = 99f, floatTime = 99f;
     Vector2 floatStart;
 
     void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
@@ -37,7 +35,6 @@ public class SpiritToll : MonoBehaviour
 
     void Start()
     {
-        banner.SetActive(false);
         floatText.text = "";
         Apply();
     }
@@ -49,8 +46,6 @@ public class SpiritToll : MonoBehaviour
         var view = FindAnyObjectByType<LocationView>(FindObjectsInactive.Include);
         Transform body = view != null ? view.transform.Find("Ghost") : null;
         ghost = body == null ? null : body.TryGetComponent(out CanvasGroup group) ? group : body.gameObject.AddComponent<CanvasGroup>();
-        banner.SetActive(false);
-        bannerTime = 99f;
     }
 
     void Update()
@@ -70,7 +65,6 @@ public class SpiritToll : MonoBehaviour
         Shown = Mathf.MoveTowards(Shown, Ratio(), Time.deltaTime / fadeSeconds);
         effectTime += Time.deltaTime;
         floatTime += Time.deltaTime;
-        bannerTime += Time.deltaTime;
         Apply();
     }
 
@@ -84,8 +78,6 @@ public class SpiritToll : MonoBehaviour
         if (hud != null) floatStart = ToCanvas(hud.spiritText.rectTransform.TransformPoint(hud.spiritText.rectTransform.rect.center), hud.GetComponentInParent<Canvas>());
         if (ghost != null) ripple.rectTransform.anchoredPosition = ToCanvas(ghost.transform.position, ghost.GetComponentInParent<Canvas>());
         if (state.SpiritCurrent > 0) return;
-        bannerTime = 0f;
-        banner.SetActive(true);
         GameAudio.Play("spirit_empty");
     }
 
@@ -113,7 +105,6 @@ public class SpiritToll : MonoBehaviour
         floatText.rectTransform.anchoredPosition = floatStart + Vector2.down * (10f + 12f * f);
         floatText.alpha = 1f - f * f;
 
-        if (banner.activeSelf && bannerTime > bannerSeconds) banner.SetActive(false);
     }
 
     static void SetAlpha(Graphic graphic, float alpha)

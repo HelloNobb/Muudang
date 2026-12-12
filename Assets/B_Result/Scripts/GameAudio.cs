@@ -27,6 +27,12 @@ public class GameAudio : MonoBehaviour
 
     public List<Sound> sounds = new List<Sound>();
     public List<SceneMusic> music = new List<SceneMusic>();
+    public AudioClip verdictMusic;    // 판정을 듣는 동안
+    public AudioClip endingGoodMusic; // 맞혔을 때의 엔딩
+    public AudioClip endingBadMusic;  // 틀렸거나 모를 때의 엔딩
+    public AudioClip spiritMusic;     // 영적능력에 따라 변하는 곡(탐색)
+    public AudioClip spiritMusicThin; // 같은 곡에서 저음과 타악만 남긴 판. 영적능력이 줄수록 이쪽이 들린다
+    [Range(0.5f, 1f)] public float emptyPitch = 0.92f; // 영적능력이 0일 때의 빠르기
     [Range(0f, 1f)] public float musicVolume = 0.45f;
     [Range(0f, 1f)] public float sfxVolume = 0.8f;
     public float musicFadeSeconds = 0.8f;
@@ -36,8 +42,13 @@ public class GameAudio : MonoBehaviour
 
     static GameAudio instance;
 
-    AudioSource musicSource, sfxSource, blipSource;
-    AudioClip wantedMusic;
+    AudioSource musicSource, thinSource, sfxSource, blipSource;
+    AudioClip sceneMusic;
+    float musicLevel, fullness = 1f;
+    PropMarker marker;
+    TMP_Text popupTitle;
+    GameObject timeWarning;
+    bool linked, warned;
     GameState state;
     int spirit, money, reputation, slotted;
     CardSlot[] slots = new CardSlot[0];
@@ -54,6 +65,9 @@ public class GameAudio : MonoBehaviour
         musicSource = gameObject.AddComponent<AudioSource>();
         musicSource.loop = true;
         musicSource.volume = 0f;
+        thinSource = gameObject.AddComponent<AudioSource>();
+        thinSource.loop = true;
+        thinSource.volume = 0f;
         sfxSource = gameObject.AddComponent<AudioSource>();
         blipSource = gameObject.AddComponent<AudioSource>();
     }
@@ -86,7 +100,15 @@ public class GameAudio : MonoBehaviour
         if (scene != null) PlaySound("whoosh");
         scene = loaded.name;
         SceneMusic match = music.Find(candidate => candidate.scene == scene);
-        if (match != null) wantedMusic = match.clip;
+        if (match != null) sceneMusic = match.clip;
+        marker = null;
+        linked = warned = false;
+        var view = FindAnyObjectByType<LocationView>(FindObjectsInactive.Include);
+        Transform popup = view != null ? view.transform.Find("CardPopup") : null;
+        popupTitle = popup == null ? null : System.Array.Find(popup.GetComponentsInChildren<TMP_Text>(true), text => text.name == "Title");
+        timeWarning = null;
+        foreach (var text in FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (text.name == "TimeWarning") timeWarning = text.gameObject;
 
         slots = FindObjectsByType<CardSlot>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         slotted = 0;
@@ -108,22 +130,64 @@ public class GameAudio : MonoBehaviour
         WatchClicks();
         WatchDialogues();
         WatchSlots();
+        WatchExplore();
         var keys = Keyboard.current;
         if (scene == "Explore" && keys != null && keys.eKey.wasPressedThisFrame) PlaySound("inspect");
     }
 
+    // 지금 틀 곡. 판정 중과 엔딩은 씬 음악 대신 상황에 맞는 곡을 튼다.
+    AudioClip WantedMusic()
+    {
+        if (scene == "Result" && GameFlow.Current == Phase.Verdict && verdictMusic != null) return verdictMusic;
+        if (scene == "Ending" && endingGoodMusic != null && endingBadMusic != null)
+            return VerdictPanel.Last >= Verdict.Fact ? endingGoodMusic : endingBadMusic;
+        return sceneMusic;
+    }
+
     // 다른 곡으로 바뀔 때는 줄였다가 바꾸고 다시 키운다.
+    // 탐색 곡은 영적능력이 줄수록 선율이 빠지고 느려져, 0이 되면 저음과 타악만 남는다.
     void UpdateMusic()
     {
-        float step = musicVolume * Time.unscaledDeltaTime / Mathf.Max(0.01f, musicFadeSeconds);
-        if (musicSource.clip != wantedMusic)
+        AudioClip wanted = WantedMusic();
+        float step = Time.unscaledDeltaTime / Mathf.Max(0.01f, musicFadeSeconds);
+        if (musicSource.clip != wanted)
         {
-            musicSource.volume = Mathf.MoveTowards(musicSource.volume, 0f, step);
-            if (musicSource.volume > 0f) return;
-            musicSource.clip = wantedMusic;
-            if (wantedMusic != null) musicSource.Play();
+            musicLevel = Mathf.MoveTowards(musicLevel, 0f, step);
+            if (musicLevel <= 0f)
+            {
+                musicSource.clip = wanted;
+                thinSource.clip = wanted != null && wanted == spiritMusic ? spiritMusicThin : null;
+                if (wanted != null) musicSource.Play();
+                if (thinSource.clip != null) thinSource.Play();
+            }
         }
-        else musicSource.volume = Mathf.MoveTowards(musicSource.volume, musicVolume, step);
+        else musicLevel = Mathf.MoveTowards(musicLevel, 1f, step);
+
+        bool reacts = thinSource.clip != null && state != null && state.SpiritMax > 0;
+        fullness = Mathf.MoveTowards(fullness, reacts ? Mathf.Clamp01((float)state.SpiritCurrent / state.SpiritMax) : 1f, Time.unscaledDeltaTime);
+        musicSource.volume = musicVolume * musicLevel * (thinSource.clip != null ? fullness : 1f);
+        thinSource.volume = musicVolume * musicLevel * (1f - fullness);
+        musicSource.pitch = thinSource.pitch = Mathf.Lerp(emptyPitch, 1f, fullness);
+        if (thinSource.clip != null && Mathf.Abs(thinSource.timeSamples - musicSource.timeSamples) > 4000)
+            thinSource.timeSamples = musicSource.timeSamples; // 두 판이 어긋나면 다시 맞춘다
+    }
+
+    // 탐색: 방을 드나들 때, 단서가 이어져 값이 깎일 때, 시간이 얼마 안 남았을 때.
+    void WatchExplore()
+    {
+        if (scene != "Explore") return;
+        var view = popupTitle != null ? popupTitle.GetComponentInParent<LocationView>(true) : null;
+        PropMarker first = view != null ? view.GetComponentInChildren<PropMarker>() : null;
+        if (first != null && first != marker) PlaySound("door");
+        marker = first;
+
+        bool link = popupTitle != null && popupTitle.isActiveAndEnabled && popupTitle.text.Contains("단서 연결");
+        if (link && !linked) PlaySound("link");
+        linked = link;
+
+        bool warn = timeWarning != null && timeWarning.activeInHierarchy;
+        if (warn && !warned) PlaySound("warning");
+        warned = warn;
     }
 
     // 영적능력·복채·평판이 바뀐 순간을 잡는다. GameState는 판마다 새로 만들어지므로 매번 확인한다.

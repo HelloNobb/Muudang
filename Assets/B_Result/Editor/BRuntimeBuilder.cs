@@ -52,8 +52,15 @@ public static class BRuntimeBuilder
             });
         }
         foreach ((string scene, string clip) in Music)
-            audio.music.Add(new GameAudio.SceneMusic { scene = scene, clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/{clip}.wav") });
+            audio.music.Add(new GameAudio.SceneMusic { scene = scene, clip = Clip(clip) });
+        audio.verdictMusic = Clip("bgm_verdict");
+        audio.endingGoodMusic = Clip("bgm_ending_good");
+        audio.endingBadMusic = Clip("bgm_ending_bad");
+        audio.spiritMusic = Clip("bgm_search");
+        audio.spiritMusicThin = Clip("bgm_search_thin");
     }
+
+    static AudioClip Clip(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/{name}.wav");
 
     // 모든 화면 위에 그리는 캔버스. 클릭은 받지 않는다(GraphicRaycaster가 없다).
     static void AddToll(GameObject root)
@@ -96,15 +103,5 @@ public static class BRuntimeBuilder
         toll.floatText.color = new Color32(159, 217, 214, 255);
         toll.floatText.rectTransform.anchorMin = toll.floatText.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
         toll.floatText.rectTransform.sizeDelta = new Vector2(80, 16);
-
-        RectTransform banner = NewBox("EmptyBanner", go.transform, Plum);
-        var plate = banner.GetComponent<Image>();
-        plate.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/B_Result/Art/bubble.png");
-        plate.type = Image.Type.Sliced;
-        Place(banner, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-150, -74), new Vector2(150, -50));
-        TMP_Text line = NewText("Text", banner, 12, TextAlignmentOptions.Center);
-        line.text = "영적능력이 다했다. 더는 기억을 읽을 수 없다."; // TODO(기획)
-        line.color = Cream;
-        toll.banner = banner.gameObject;
     }
 }
