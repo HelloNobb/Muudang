@@ -47,6 +47,10 @@ public class LocationView : MonoBehaviour
     [SerializeField] float reach = 40f;
     [SerializeField] float senseRadius = 88f;
     [SerializeField] int linkDiscount = 10; // TODO(기획) 관련 흔적까지 확인한 기억의 비용 절감
+    [SerializeField] Image ghostBody;
+    [SerializeField] Sprite[] ghostFlyFrames; // 아래, 오른아래, 오른, 오른위, 위 순서로 방향마다 프레임을 이어 붙인다. 왼쪽은 좌우 반전
+    [SerializeField] int ghostFramesPerDirection = 4;
+    [SerializeField] float ghostFramesPerSecond = 8f;
 
     [Header("관찰과 기억")]
     [SerializeField] GameObject cardPopup;
@@ -109,6 +113,9 @@ public class LocationView : MonoBehaviour
     Vector2 popupBoxBasePos;
     float popupOpenT;
     float shakeTime;
+    int ghostDirection;
+    bool ghostMoving;
+    float ghostAnimationTime;
     float worldShakeTime;
     float worldShakeStrength;
     Vector2 panOffset;
@@ -737,6 +744,8 @@ public class LocationView : MonoBehaviour
     {
         float dt = Time.deltaTime;
         UpdateEffects(dt);
+        AnimateGhost();
+        ghostMoving = false;
 
         var keys = Keyboard.current;
         bool interact = keys != null && (keys.eKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame || keys.enterKey.wasPressedThisFrame);
@@ -827,6 +836,10 @@ public class LocationView : MonoBehaviour
             position = ClampGhostPos(position + delta);
             ghost.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
             if (Mathf.Abs(delta.x) > 0.01f) ghost.localScale = new Vector3(Mathf.Sign(delta.x), 1f, 1f);
+            ghostMoving = true;
+            bool vertical = Mathf.Abs(delta.y) > Mathf.Abs(delta.x) * 0.41f;   // 22.5도 기준으로 8방향을 가른다
+            bool horizontal = Mathf.Abs(delta.x) > Mathf.Abs(delta.y) * 0.41f;
+            ghostDirection = !vertical ? 2 : delta.y < 0 ? (horizontal ? 1 : 0) : (horizontal ? 3 : 4);
             RefreshTarget();
         }
 
@@ -1130,5 +1143,14 @@ public class LocationView : MonoBehaviour
         if (!seen.Contains("desk_drawer")) return "복사한 명함 뒤에 적힌 쪽지. 사무실 서류함 아래 칸이라고 했다.";
         if (!seen.Contains("coat_pocket")) return "남편이 사무실에 두고 간 겉옷도 살펴보자.";
         return "관찰한 물건에서 기억을 볼 수 있다. 제출은 세 장까지.";
+    }
+
+    // 지난 프레임에 움직였으면 바라보는 방향의 비행 프레임을 넘기고, 멈췄으면 그 방향 첫 프레임에 선다.
+    void AnimateGhost()
+    {
+        if (ghostBody == null || ghostFlyFrames == null || ghostFlyFrames.Length < ghostFramesPerDirection * 5) return; // 빌더로 연결하기 전 씬에서는 비어 있다
+        ghostAnimationTime = ghostMoving ? ghostAnimationTime + Time.deltaTime : 0f;
+        int frame = (int)(ghostAnimationTime * ghostFramesPerSecond) % ghostFramesPerDirection;
+        ghostBody.sprite = ghostFlyFrames[ghostDirection * ghostFramesPerDirection + frame];
     }
 }
