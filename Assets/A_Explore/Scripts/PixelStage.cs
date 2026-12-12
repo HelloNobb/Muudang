@@ -9,6 +9,7 @@ public class PixelStage : MonoBehaviour
 
     void LateUpdate()
     {
+        if (canvas == null || canvas.scaleFactor <= 0f) return;
         var size = canvas.pixelRect.size;
         float scale = Mathf.Max(1, Mathf.Floor(Mathf.Min(size.x / 640, size.y / 360)));
         transform.localScale = Vector3.one * (scale / canvas.scaleFactor);

@@ -43,6 +43,13 @@ public static class BMapBuilder
         building.button.transition = Selectable.Transition.None; // 흑백 카드와 도장으로 상태를 보여준다.
         building.emptyDoneColor = new Color(0.7f, 0.7f, 0.7f);
 
+        RectTransform shadow = NewBox("Shadow", root, new Color(1f, 1f, 1f, 0.38f));
+        shadow.GetComponent<Image>().sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/UI/fx_shadow.png");
+        shadow.anchorMin = shadow.anchorMax = shadow.pivot = new Vector2(0.5f, 0.5f);
+        shadow.sizeDelta = new Vector2(60, 12);
+        shadow.anchoredPosition = new Vector2(0, 3);
+        building.shadow = shadow;
+
         RectTransform picture = NewBox("Picture", root, Color.white);
         picture.sizeDelta = root.sizeDelta;
         picture.anchorMin = picture.anchorMax = picture.pivot = new Vector2(0.5f, 0);
@@ -93,7 +100,7 @@ public static class BMapBuilder
         };
         map.places = new List<MapView.Place>
         {
-            Pin("home", 119, 253), Pin("car", 261, 68), Pin("office", 501, 170)
+            Pin("home", 122, 218), Pin("car", 376, 74), Pin("office", 518, 152)
         };
         return root.gameObject;
     }

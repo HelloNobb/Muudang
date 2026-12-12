@@ -1,42 +1,63 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// 탐색 장소(비·수증기·먼지/영기)와 동네 지도(가로등 호흡·밤 반딧불)에 픽셀 단위 환경 움직임을 더한다.
+// 탐색 장소(창문 빛줄기·수증기·먼지)와 동네 지도(가로등 발광·벚꽃 잎·개울 반짝임)에
+// 환경 연출을 더한다. URP Bloom과 함께 동작해 광원 입자가 부드럽게 번진다.
 public class ExploreAmbience : MonoBehaviour
 {
-    public enum Mood { None, Town, Rain, Steam, WarmDust, MoonDust }
+    public enum Mood { None, Town, Steam, WarmDust, MoonDust }
 
     struct Particle
     {
         public RectTransform rect;
         public Image image;
         public Vector2 pos, vel;
-        public float phase, speed, baseAlpha;
+        public float phase, speed, baseAlpha, swayAmp;
         public Color color;
         public bool pulseOnly;
+        public bool scalePulse;
+        public Vector2 baseSize;
         public float minX, maxX, minY, maxY;
     }
 
-    static readonly Color Gold = new Color32(255, 211, 122, 255);
+    static readonly Color Gold = new Color(1.18f, 0.96f, 0.56f, 1f);        // HDR > 1.0으로 Bloom 유도
+    static readonly Color WarmRay = new Color(1.05f, 0.90f, 0.68f, 1f);
+    static readonly Color MoonRay = new Color(0.76f, 0.94f, 1.15f, 1f);
     static readonly Color Cream = new Color32(255, 246, 230, 255);
-    static readonly Color Teal = new Color32(159, 217, 214, 255);
-    static readonly Color TealBright = new Color32(214, 243, 239, 255);
-    static readonly Color Lavender = new Color32(141, 111, 150, 255);
+    static readonly Color Teal = new Color(0.72f, 1.12f, 1.12f, 1f);
+    static readonly Color TealBright = new Color(0.92f, 1.15f, 1.12f, 1f);
+    static readonly Color PetalPink = new Color32(255, 183, 207, 255);
+    static readonly Color PetalLight = new Color32(255, 222, 232, 255);
 
-    // town.png의 가로등·창문·강물 반사 위치(640×360 중심 기준 픽셀)
-    static readonly Vector2[] TownLights =
+    // 새 파스텔 마을(town.png)의 가로등·가게 등불 좌표(640×360 중심 기준)
+    static readonly Vector2[] TownLamps =
     {
-        new(-252, 95), new(-242, 4), new(-176, 20), new(-36, -6),
-        new(46, 8), new(-70, 128), new(28, 118), new(162, 54),
-        new(-118, -104), new(-260, -70), new(-130, -148), new(170, -135),
+        new(-245, 141), // 왼쪽 위 집 마당 가로등
+        new(-54, 76),   // 가운데 다리 가로등
+        new(23, -33),   // 개울가 가로등
+        new(268, 59),   // 오른쪽 회사 테라스 가로등
+        new(-262, -107), // 왼쪽 아래 상점 등불
+        new(-199, -78),  // 왼쪽 아래 상점 처마등
+        new(72, 118),    // 위쪽 상점 등불 1
+        new(127, 118),   // 위쪽 상점 등불 2
+        new(213, 100),   // 오른쪽 위 빵집 창문
+        new(260, -105),  // 오른쪽 아래 카페 창문
     };
 
-    const int PoolSize = 42;
+    // 개울물 반짝임 좌표
+    static readonly Vector2[] CreekSparkles =
+    {
+        new(-35, 62), new(42, 18), new(12, -48), new(-125, -108), new(-160, -148)
+    };
+
+    [SerializeField] Sprite lanternGlowSprite;
+    [SerializeField] Sprite godRaySprite;
+
+    const int PoolSize = 72;
     Particle[] pool;
     int activeCount;
-    Mood current;
 
-    public static ExploreAmbience Attach(Transform parent, int siblingIndex)
+    public static ExploreAmbience Attach(Transform parent, int siblingIndex, Sprite lanternGlow = null, Sprite godRay = null)
     {
         var go = new GameObject("Ambience", typeof(RectTransform), typeof(ExploreAmbience));
         var rect = (RectTransform)go.transform;
@@ -45,12 +66,21 @@ public class ExploreAmbience : MonoBehaviour
         rect.anchorMax = Vector2.one;
         rect.offsetMin = rect.offsetMax = Vector2.zero;
         rect.SetSiblingIndex(siblingIndex);
-        return go.GetComponent<ExploreAmbience>();
+        var amb = go.GetComponent<ExploreAmbience>();
+        amb.lanternGlowSprite = lanternGlow;
+        amb.godRaySprite = godRay;
+        return amb;
+    }
+
+    public void SetSprites(Sprite lanternGlow, Sprite godRay)
+    {
+        lanternGlowSprite = lanternGlow;
+        godRaySprite = godRay;
     }
 
     public static Mood MoodForRoom(string roomId) => roomId switch
     {
-        "car" => Mood.Rain,
+        "car" => Mood.None,
         "bath" or "laundry" => Mood.Steam,
         "office" or "copyroom" => Mood.MoonDust,
         "home" or "bedroom" => Mood.WarmDust,
@@ -76,14 +106,12 @@ public class ExploreAmbience : MonoBehaviour
     public void SetMood(Mood mood)
     {
         EnsurePool();
-        current = mood;
         activeCount = 0;
         for (int i = 0; i < pool.Length; i++) pool[i].rect.gameObject.SetActive(false);
 
         switch (mood)
         {
             case Mood.Town: SetupTown(); break;
-            case Mood.Rain: SetupRain(); break;
             case Mood.Steam: SetupSteam(); break;
             case Mood.WarmDust: SetupDust(warm: true); break;
             case Mood.MoonDust: SetupDust(warm: false); break;
@@ -92,86 +120,104 @@ public class ExploreAmbience : MonoBehaviour
 
     void SetupTown()
     {
-        // 가로등·강물 반사 호흡 불빛
-        for (int i = 0; i < TownLights.Length && activeCount < PoolSize; i++)
+        // 가로등·가게 등불에 부드러운 황금빛 후광(URP Bloom 연동)
+        for (int i = 0; i < TownLamps.Length && activeCount < PoolSize; i++)
         {
-            bool water = i >= 9;
-            Spawn(TownLights[i], Vector2.zero,
-                water ? new Vector2(6, 2) : new Vector2(4, 4),
-                water ? TealBright : Gold,
-                water ? 0.34f : 0.42f,
-                speed: Random.Range(1.2f, 2.2f), pulseOnly: true);
+            bool streetLamp = i < 4;
+            float sz = streetLamp ? 38f : 28f;
+            Spawn(TownLamps[i], Vector2.zero, new Vector2(sz, sz),
+                Gold, streetLamp ? 0.42f : 0.30f,
+                speed: Random.Range(1.2f, 2.0f), pulseOnly: true,
+                sprite: lanternGlowSprite, scalePulse: true);
         }
-        // 밤 공기 속 떠다니는 미세 혼불·반딧불
-        for (int i = 0; i < 16 && activeCount < PoolSize; i++)
+        // 개울물 윤슬 반짝임
+        for (int i = 0; i < CreekSparkles.Length && activeCount < PoolSize; i++)
         {
-            bool spirit = i % 3 == 0;
-            Spawn(new Vector2(Random.Range(-300f, 300f), Random.Range(-150f, 145f)),
-                new Vector2(Random.Range(-8f, 8f), Random.Range(4f, 11f)),
-                spirit ? new Vector2(2, 2) : new Vector2(1, 1),
+            Spawn(CreekSparkles[i], Vector2.zero, new Vector2(7, 2),
+                TealBright, 0.52f, speed: Random.Range(2.2f, 3.6f), pulseOnly: true);
+        }
+        // 바람에 흩날리는 벚꽃 잎
+        for (int i = 0; i < 20 && activeCount < PoolSize; i++)
+        {
+            bool large = i % 3 == 0;
+            Spawn(new Vector2(Random.Range(-315f, 315f), Random.Range(-170f, 175f)),
+                new Vector2(Random.Range(12f, 24f), -Random.Range(10f, 20f)),
+                large ? new Vector2(3, 2) : new Vector2(2, 2),
+                large ? PetalPink : PetalLight,
+                large ? 0.85f : 0.70f,
+                speed: Random.Range(1.5f, 2.8f), pulseOnly: false,
+                swayAmp: Random.Range(10f, 18f),
+                minX: -325f, maxX: 325f, minY: -185f, maxY: 185f);
+        }
+        // 밤 공기 속 은은한 영기 반딧불
+        for (int i = 0; i < 10 && activeCount < PoolSize; i++)
+        {
+            bool spirit = i % 2 == 0;
+            Spawn(new Vector2(Random.Range(-290f, 290f), Random.Range(-140f, 140f)),
+                new Vector2(Random.Range(-6f, 6f), Random.Range(5f, 12f)),
+                spirit ? new Vector2(8, 8) : new Vector2(6, 6),
                 spirit ? Teal : Gold,
-                spirit ? 0.55f : 0.48f,
-                speed: Random.Range(1.4f, 2.8f), pulseOnly: false);
+                0.55f, speed: Random.Range(1.8f, 3.0f), pulseOnly: false,
+                sprite: lanternGlowSprite, swayAmp: 8f);
         }
-    }
-
-    void SetupRain()
-    {
-        // 앞유리 + 양옆 빗줄기 (차 내부 시트를 방해하지 않도록 바깥/창 영역 위주)
-        for (int i = 0; i < 34 && activeCount < PoolSize; i++)
-        {
-            float minX, maxX, minY, maxY;
-            if (i < 16) { minX = -175f; maxX = 175f; minY = 92f; maxY = 176f; }       // 앞유리
-            else if (i < 25) { minX = -316f; maxX = -195f; minY = -176f; maxY = 176f; } // 왼쪽 도로
-            else { minX = 195f; maxX = 316f; minY = -176f; maxY = 176f; }               // 오른쪽 도로
-
-            bool bright = i % 3 == 0;
-            int len = bright ? 9 : 6;
-            Spawn(new Vector2(Random.Range(minX, maxX), Random.Range(minY, maxY)),
-                new Vector2(-28f, -Random.Range(150f, 220f)),
-                new Vector2(1, len),
-                bright ? TealBright : Lavender,
-                bright ? 0.55f : 0.38f,
-                speed: 0f, pulseOnly: false,
-                minX: minX, maxX: maxX, minY: minY, maxY: maxY);
-        }
-        // 양옆 빗물 웅덩이 반짝임
-        Vector2[] splashes = { new(-280, -30), new(-255, 60), new(-245, -110), new(260, 45), new(285, -65), new(245, 115) };
-        for (int i = 0; i < splashes.Length && activeCount < PoolSize; i++)
-            Spawn(splashes[i], Vector2.zero, new Vector2(4, 1), TealBright, 0.5f, speed: Random.Range(3.2f, 5.2f), pulseOnly: true);
     }
 
     void SetupSteam()
     {
-        for (int i = 0; i < 20 && activeCount < PoolSize; i++)
+        // 부드럽게 피어오르는 큰 수증기 뭉게
+        for (int i = 0; i < 14 && activeCount < PoolSize; i++)
         {
-            bool small = i % 2 == 0;
-            Spawn(new Vector2(Random.Range(-290f, 290f), Random.Range(-130f, 130f)),
-                new Vector2(Random.Range(-4f, 4f), Random.Range(8f, 18f)),
-                small ? new Vector2(2, 2) : new Vector2(3, 2),
-                small ? TealBright : Cream,
-                small ? 0.28f : 0.20f,
-                speed: Random.Range(1.2f, 2.4f), pulseOnly: false);
+            float w = Random.Range(34f, 56f);
+            float h = Random.Range(22f, 36f);
+            Spawn(new Vector2(Random.Range(-280f, 280f), Random.Range(-140f, 130f)),
+                new Vector2(Random.Range(-4f, 4f), Random.Range(10f, 20f)),
+                new Vector2(w, h),
+                i % 2 == 0 ? Cream : TealBright,
+                0.22f, speed: Random.Range(0.9f, 1.7f), pulseOnly: false,
+                sprite: lanternGlowSprite, swayAmp: 12f);
+        }
+        // 반짝이는 미세 물방울
+        for (int i = 0; i < 18 && activeCount < PoolSize; i++)
+        {
+            Spawn(new Vector2(Random.Range(-290f, 290f), Random.Range(-140f, 140f)),
+                new Vector2(Random.Range(-5f, 5f), Random.Range(12f, 24f)),
+                i % 2 == 0 ? new Vector2(2, 2) : new Vector2(3, 2),
+                TealBright, 0.42f, speed: Random.Range(1.4f, 2.5f), pulseOnly: false, swayAmp: 7f);
         }
     }
 
     void SetupDust(bool warm)
     {
-        for (int i = 0; i < 22 && activeCount < PoolSize; i++)
+        // 창문에서 사선으로 쏟아지는 빛줄기(God Ray)
+        Color rayColor = warm ? WarmRay : MoonRay;
+        float rayAlpha = warm ? 0.16f : 0.20f;
+        Vector2[] rayPositions = warm
+            ? new Vector2[] { new(-150, 75), new(125, 82) }
+            : new Vector2[] { new(-165, 84), new(25, 78), new(190, 82) };
+        for (int i = 0; i < rayPositions.Length && activeCount < PoolSize; i++)
         {
-            bool spirit = i % 4 == 0;
-            Color col = spirit ? Teal : (warm ? Gold : TealBright);
-            Spawn(new Vector2(Random.Range(-300f, 300f), Random.Range(-135f, 135f)),
-                new Vector2(Random.Range(-6f, 6f), Random.Range(2f, 8f)),
-                spirit || i % 3 == 0 ? new Vector2(2, 2) : new Vector2(1, 1),
-                col,
-                spirit ? 0.42f : 0.30f,
-                speed: Random.Range(1.0f, 2.2f), pulseOnly: false);
+            Spawn(rayPositions[i], Vector2.zero, new Vector2(130f, 240f),
+                rayColor, rayAlpha, speed: Random.Range(0.55f, 0.9f), pulseOnly: true,
+                sprite: godRaySprite, angle: -24f);
+        }
+
+        // 빛줄기 속 떠다니는 먼지·영기 입자
+        for (int i = 0; i < 28 && activeCount < PoolSize; i++)
+        {
+            bool glowing = i % 4 == 0;
+            Color col = glowing ? (warm ? Gold : Teal) : (warm ? Cream : TealBright);
+            Spawn(new Vector2(Random.Range(-305f, 305f), Random.Range(-145f, 145f)),
+                new Vector2(Random.Range(-7f, 7f), Random.Range(3f, 10f)),
+                glowing ? new Vector2(7, 7) : (i % 2 == 0 ? new Vector2(2, 2) : new Vector2(1, 1)),
+                col, glowing ? 0.50f : 0.42f,
+                speed: Random.Range(1.1f, 2.4f), pulseOnly: false,
+                sprite: glowing ? lanternGlowSprite : null, swayAmp: 8f);
         }
     }
 
     void Spawn(Vector2 pos, Vector2 vel, Vector2 size, Color color, float alpha, float speed, bool pulseOnly,
-        float minX = -310f, float maxX = 310f, float minY = -150f, float maxY = 148f)
+        Sprite sprite = null, float angle = 0f, bool scalePulse = false, float swayAmp = 6f,
+        float minX = -315f, float maxX = 315f, float minY = -160f, float maxY = 160f)
     {
         ref var p = ref pool[activeCount++];
         p.pos = pos;
@@ -181,10 +227,15 @@ public class ExploreAmbience : MonoBehaviour
         p.speed = speed;
         p.phase = Random.value * Mathf.PI * 2f;
         p.pulseOnly = pulseOnly;
+        p.scalePulse = scalePulse;
+        p.swayAmp = swayAmp;
+        p.baseSize = size;
         p.minX = minX; p.maxX = maxX; p.minY = minY; p.maxY = maxY;
+        p.image.sprite = sprite;
         p.rect.sizeDelta = size;
+        p.rect.localScale = Vector3.one;
         p.rect.anchoredPosition = new Vector2(Mathf.Round(pos.x), Mathf.Round(pos.y));
-        p.rect.localRotation = current == Mood.Rain && !pulseOnly ? Quaternion.Euler(0, 0, -9f) : Quaternion.identity;
+        p.rect.localRotation = angle != 0f ? Quaternion.Euler(0, 0, angle) : Quaternion.identity;
         p.image.color = new Color(color.r, color.g, color.b, alpha);
         p.rect.gameObject.SetActive(true);
     }
@@ -200,7 +251,7 @@ public class ExploreAmbience : MonoBehaviour
             ref var p = ref pool[i];
             if (!p.pulseOnly)
             {
-                float drift = current == Mood.Rain ? 0f : Mathf.Sin(t * 0.9f + p.phase) * 6f;
+                float drift = Mathf.Sin(t * 1.1f + p.phase) * p.swayAmp;
                 p.pos.x += (p.vel.x + drift) * dt;
                 p.pos.y += p.vel.y * dt;
 
@@ -214,8 +265,11 @@ public class ExploreAmbience : MonoBehaviour
 
             if (p.speed > 0f)
             {
-                float pulse = 0.35f + 0.65f * (0.5f + 0.5f * Mathf.Sin(t * p.speed + p.phase));
+                float wave = 0.5f + 0.5f * Mathf.Sin(t * p.speed + p.phase);
+                float pulse = 0.42f + 0.58f * wave;
                 p.image.color = new Color(p.color.r, p.color.g, p.color.b, p.baseAlpha * pulse);
+                if (p.scalePulse)
+                    p.rect.localScale = Vector3.one * (0.90f + 0.22f * wave);
             }
         }
     }

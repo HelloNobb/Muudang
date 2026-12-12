@@ -33,6 +33,13 @@ public class SubmitPanel : MonoBehaviour
     static readonly Color HoverBodyColor = new Color32(255, 246, 230, 255);
 
     RectTransform hoverBox;
+    CanvasGroup hoverGroup;
+    Vector2 hoverTargetPos;
+    float hoverAnimT = 1f;
+    CanvasGroup detailGroup;
+    RectTransform detailRect;
+    Vector2 detailBasePos;
+    float detailAnimT = 1f;
     TMP_Text hoverTitle;
     TMP_Text hoverBody;
     DraggableCard hoveredCard;
@@ -41,6 +48,13 @@ public class SubmitPanel : MonoBehaviour
 
     void Start()
     {
+        if (detailRoot != null)
+        {
+            detailRect = (RectTransform)detailRoot.transform;
+            detailBasePos = detailRect.anchoredPosition;
+            detailGroup = detailRoot.GetComponent<CanvasGroup>();
+            if (detailGroup == null) detailGroup = detailRoot.AddComponent<CanvasGroup>();
+        }
         detailRoot.SetActive(false);
         confirmRoot.SetActive(false);
         SetupDetailClose();
@@ -64,6 +78,22 @@ public class SubmitPanel : MonoBehaviour
 
     void Update()
     {
+        float dt = Time.deltaTime;
+        if (hoverBox != null && hoverBox.gameObject.activeSelf && hoverAnimT < 1f)
+        {
+            hoverAnimT = Mathf.Min(1f, hoverAnimT + dt / 0.11f);
+            float eased = 1f - (1f - hoverAnimT) * (1f - hoverAnimT);
+            if (hoverGroup != null) hoverGroup.alpha = eased;
+            hoverBox.anchoredPosition = hoverTargetPos + new Vector2(0f, Mathf.Round((1f - eased) * -5f));
+        }
+        if (detailRoot != null && detailRoot.activeSelf && detailAnimT < 1f)
+        {
+            detailAnimT = Mathf.Min(1f, detailAnimT + dt / 0.12f);
+            float eased = 1f - (1f - detailAnimT) * (1f - detailAnimT);
+            if (detailGroup != null) detailGroup.alpha = eased;
+            if (detailRect != null) detailRect.anchoredPosition = detailBasePos + new Vector2(0f, Mathf.Round((1f - eased) * -6f));
+        }
+
         var keys = Keyboard.current;
         if (keys == null || !keys.escapeKey.wasPressedThisFrame) return;
         if (confirmRoot != null && confirmRoot.activeSelf) confirmRoot.SetActive(false);
@@ -141,9 +171,9 @@ public class SubmitPanel : MonoBehaviour
         hoverBox.sizeDelta = new Vector2(204f, 0f);
         if (confirmRoot != null) hoverBox.SetSiblingIndex(confirmRoot.transform.GetSiblingIndex());
 
-        var canvasGroup = boxGo.GetComponent<CanvasGroup>();
-        canvasGroup.blocksRaycasts = false;
-        canvasGroup.interactable = false;
+        hoverGroup = boxGo.GetComponent<CanvasGroup>();
+        hoverGroup.blocksRaycasts = false;
+        hoverGroup.interactable = false;
 
         Sprite panelSprite = detailRoot != null && detailRoot.TryGetComponent(out Image detailBg) ? detailBg.sprite : null;
         var bgImg = boxGo.GetComponent<Image>();
@@ -224,7 +254,10 @@ public class SubmitPanel : MonoBehaviour
         float y = tr.y + 6f;
         if (y + h > maxY) y = bl.y - 6f - h;
         y = Mathf.Clamp(y, minY, Mathf.Max(minY, maxY - h));
-        hoverBox.anchoredPosition = new Vector2(Mathf.Round(x), Mathf.Round(y));
+        hoverTargetPos = new Vector2(Mathf.Round(x), Mathf.Round(y));
+        hoverAnimT = 0f;
+        if (hoverGroup != null) hoverGroup.alpha = 0f;
+        hoverBox.anchoredPosition = hoverTargetPos + new Vector2(0f, -5f);
     }
 
     void ShowDetail(DraggableCard card)
@@ -241,6 +274,9 @@ public class SubmitPanel : MonoBehaviour
         detailImage.sprite = card.image.sprite;
         detailImage.color = detailImage.sprite != null ? Color.white : emptyImageColor;
         if (detailImage.sprite != null) detailImage.SetNativeSize();
+        detailAnimT = 0f;
+        if (detailGroup != null) detailGroup.alpha = 0f;
+        if (detailRect != null) detailRect.anchoredPosition = detailBasePos + new Vector2(0f, -6f);
         detailRoot.SetActive(true);
     }
 
