@@ -174,19 +174,56 @@ public static class BSceneBuilder
         Place(phone, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(204, -76), new Vector2(236, -52));
         panel.phone = phone;
 
-        RectTransform result = NewSolid("Result", root, Plum);
-        Place(result, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-140, -56), new Vector2(140, 84));
-        var layout = result.gameObject.AddComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(20, 20, 10, 10);
-        layout.childControlWidth = layout.childControlHeight = true;
-        panel.resultRoot = result.gameObject;
-        panel.moneyText = NewText("Money", result, 24, TextAlignmentOptions.Left);
-        panel.reputationText = NewText("Reputation", result, 24, TextAlignmentOptions.Left);
-        panel.trustText = NewText("Trust", result, 24, TextAlignmentOptions.Left);
-
+        BuildReport(panel);
         panel.dialogue = HubSceneBuilder.BuildDialogue(root);
-        panel.nextButton = NewButton("NextButton", root, "다음", new Vector2(0.5f, 0), new Vector2(0, 80), ButtonStyle.Primary);
         return root.gameObject;
+    }
+
+    internal static void BuildReport(VerdictPanel panel)
+    {
+        panel.cardPrefab = BVerdictCardBuilder.Build();
+        RectTransform result = NewSolid("Result", panel.transform, Plum);
+        result.sizeDelta = new Vector2(452, 84);
+        result.anchoredPosition = new Vector2(0, -91);
+        panel.resultRoot = result.gameObject;
+
+        var label = NewText("Title", result, 12, TextAlignmentOptions.Center);
+        label.text = "결과";
+        label.color = Cream;
+        Place(label.rectTransform, Vector2.up, Vector2.one, new Vector2(12, -22), new Vector2(-12, -4));
+        var rule = NewBox("TitleRule", result, Slot);
+        Place(rule, Vector2.up, Vector2.one, new Vector2(12, -24), new Vector2(-12, -23));
+
+        panel.moneyText = Stat("Money", "복채", "icon_coin", -148);
+        panel.reputationText = Stat("Reputation", "평판", "icon_star", 0);
+        panel.trustText = Stat("Trust", "신뢰도", "icon_heart", 148);
+        foreach (int x in new[] { -74, 74 })
+        {
+            var divider = NewBox("Divider", result, Slot);
+            divider.sizeDelta = new Vector2(1, 44);
+            divider.anchoredPosition = new Vector2(x, -10);
+        }
+        panel.nextButton = NewButton("NextButton", panel.transform, "다음",
+            new Vector2(0.5f, 0.5f), new Vector2(0, -156), ButtonStyle.Primary);
+
+        TMP_Text Stat(string name, string caption, string iconName, float x)
+        {
+            var icon = NewBox(name + "Icon", result, Color.white).GetComponent<Image>();
+            icon.sprite = UiSprite(iconName);
+            icon.SetNativeSize();
+            icon.rectTransform.anchoredPosition = new Vector2(x - 6 * caption.Length - 2, 6);
+            var heading = NewText(name + "Label", result, 12, TextAlignmentOptions.Center);
+            heading.text = caption;
+            heading.color = Yellow;
+            Place(heading.rectTransform, Vector2.one * 0.5f, Vector2.one * 0.5f,
+                new Vector2(x - 40, -2), new Vector2(x + 56, 14));
+            var text = NewText(name, result, 24, TextAlignmentOptions.Center);
+            text.color = Cream;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            Place(text.rectTransform, Vector2.one * 0.5f, Vector2.one * 0.5f,
+                new Vector2(x - 70, -35), new Vector2(x + 70, -3));
+            return text;
+        }
     }
 
     static GameObject BuildShopPanel(Transform canvas)

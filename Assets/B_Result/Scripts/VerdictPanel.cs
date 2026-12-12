@@ -18,6 +18,11 @@ public class VerdictPanel : MonoBehaviour
     public TMP_Text reputationText;
     public TMP_Text trustText;
     public Button nextButton;
+    [Header("제출한 기억 공개")]
+    public VerdictCard cardPrefab;
+    public float cardSpacing = 148f;
+    public float frontSeconds = 1.5f;
+    public float backSeconds = 0.4f;
     public float countSeconds = 1f;
     public Color gainColor = new Color32(159, 217, 214, 255);
     public Color lossColor = new Color32(226, 86, 107, 255);
@@ -89,12 +94,31 @@ public class VerdictPanel : MonoBehaviour
         }
         yield return PlayLines(result.clientLines);
 
-        yield return FadeThroughBlack(() =>
-        {
-            stageRoot.SetActive(false);
-            resultRoot.SetActive(true);
-        });
+        yield return FadeThroughBlack(() => stageRoot.SetActive(false));
+        yield return RevealCards();
+        resultRoot.SetActive(true);
         yield return ApplyAndCount();
+    }
+
+    // 왼쪽 슬롯부터 한 장씩 공개한다. 앞서 공개한 카드는 계속 뒤집어 볼 수 있다.
+    IEnumerator RevealCards()
+    {
+        var cards = submitPanel.Submitted;
+        if (cards.Count == 0)
+        {
+            ((RectTransform)resultRoot.transform).anchoredPosition = Vector2.zero;
+            ((RectTransform)nextButton.transform).anchoredPosition = new Vector2(0, -72);
+            yield break;
+        }
+        for (int i = 0; i < cards.Count; i++)
+        {
+            SceneCardData data = cards[i];
+            var card = Instantiate(cardPrefab, transform);
+            float x = Mathf.Round((i - (cards.Count - 1) * 0.5f) * cardSpacing);
+            ((RectTransform)card.transform).anchoredPosition = new Vector2(x, 64);
+            yield return card.Reveal(data, submitPanel.PictureFor(data), frontSeconds);
+            yield return new WaitForSeconds(backSeconds);
+        }
     }
 
     // 마지막 줄까지 클릭해 넘길 때까지 기다린다. 대사창은 스스로 켜지고 꺼진다.
@@ -145,17 +169,17 @@ public class VerdictPanel : MonoBehaviour
         // 복채는 MoneyMultiplier가 곱해지므로 데이터 값이 아니라 실제 차이를 보여준다.
         void ShowAll(float t)
         {
-            ShowCount(moneyText, "복채", money, state.Money, t);
-            ShowCount(reputationText, "평판", reputation, state.Reputation, t);
-            ShowCount(trustText, "신뢰도", trust, state.Trust, t);
+            ShowCount(moneyText, money, state.Money, t);
+            ShowCount(reputationText, reputation, state.Reputation, t);
+            ShowCount(trustText, trust, state.Trust, t);
         }
     }
 
-    // "복채 160  +60"처럼 세는 중인 값과 증감을 함께 쓴다.
-    void ShowCount(TMP_Text text, string label, int from, int to, float t)
+    // 항목 이름 아래에서 현재 값은 크게, 증감은 그 옆에 작게 표시한다.
+    void ShowCount(TMP_Text text, int from, int to, float t)
     {
         int delta = to - from;
         string color = ColorUtility.ToHtmlStringRGB(delta > 0 ? gainColor : delta < 0 ? lossColor : Color.gray);
-        text.text = $"{label}  {Mathf.RoundToInt(Mathf.Lerp(from, to, t))}  <color=#{color}>{delta:+0;-0;0}</color>";
+        text.text = $"{Mathf.RoundToInt(Mathf.Lerp(from, to, t))}<size=12>  <color=#{color}>{delta:+0;-0;0}</color></size>";
     }
 }
