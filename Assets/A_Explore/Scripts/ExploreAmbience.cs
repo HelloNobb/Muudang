@@ -5,7 +5,7 @@ using UnityEngine.UI;
 // 환경 연출을 더한다. URP Bloom과 함께 동작해 광원 입자가 부드럽게 번진다.
 public class ExploreAmbience : MonoBehaviour
 {
-    public enum Mood { None, Town, Steam, WarmDust, MoonDust }
+    public enum Mood { None, Town, Hub, Steam, WarmDust, MoonDust }
 
     struct Particle
     {
@@ -48,6 +48,15 @@ public class ExploreAmbience : MonoBehaviour
     static readonly Vector2[] CreekSparkles =
     {
         new(-35, 62), new(42, 18), new(12, -48), new(-125, -108), new(-160, -148)
+    };
+
+    // 새 점집 대기실(room.png)의 실내 종이등 2개 + 마당 석등 2개 좌표(640×360 중심 기준)
+    static readonly Vector2[] HubLamps =
+    {
+        new(-89, 96),   // 실내 왼쪽 종이등
+        new(91, 95),    // 실내 오른쪽 종이등
+        new(-167, -60), // 마당 왼쪽 석등
+        new(172, -61),  // 마당 오른쪽 석등
     };
 
     [SerializeField] Sprite lanternGlowSprite;
@@ -112,6 +121,7 @@ public class ExploreAmbience : MonoBehaviour
         switch (mood)
         {
             case Mood.Town: SetupTown(); break;
+            case Mood.Hub: SetupHub(); break;
             case Mood.Steam: SetupSteam(); break;
             case Mood.WarmDust: SetupDust(warm: true); break;
             case Mood.MoonDust: SetupDust(warm: false); break;
@@ -159,6 +169,51 @@ public class ExploreAmbience : MonoBehaviour
                 spirit ? Teal : Gold,
                 0.55f, speed: Random.Range(1.8f, 3.0f), pulseOnly: false,
                 sprite: lanternGlowSprite, swayAmp: 8f);
+        }
+    }
+
+    void SetupHub()
+    {
+        // 실내 종이등 2개 + 마당 석등 2개 은은한 호흡 불빛
+        for (int i = 0; i < HubLamps.Length && activeCount < PoolSize; i++)
+        {
+            bool stone = i >= 2;
+            float sz = stone ? 42f : 34f;
+            Spawn(HubLamps[i], Vector2.zero, new Vector2(sz, sz),
+                Gold, stone ? 0.40f : 0.32f,
+                speed: Random.Range(1.1f, 1.8f), pulseOnly: true,
+                sprite: lanternGlowSprite, scalePulse: true);
+        }
+        // 마당 벚꽃나무 주변 흩날리는 벚꽃 잎 (좌우 마당 중심)
+        for (int i = 0; i < 10 && activeCount < PoolSize; i++)
+        {
+            bool leftYard = i < 6;
+            float minX = leftYard ? -315f : 145f;
+            float maxX = leftYard ? -145f : 315f;
+            bool large = i % 3 == 0;
+            Spawn(new Vector2(Random.Range(minX, maxX), Random.Range(-115f, 155f)),
+                new Vector2(Random.Range(8f, 16f), -Random.Range(8f, 15f)),
+                large ? new Vector2(3, 2) : new Vector2(2, 2),
+                large ? PetalPink : PetalLight,
+                large ? 0.80f : 0.65f,
+                speed: Random.Range(1.4f, 2.4f), pulseOnly: false,
+                swayAmp: Random.Range(8f, 14f),
+                minX: minX, maxX: maxX, minY: -120f, maxY: 165f);
+        }
+        // 좌우 밤 마당을 천천히 떠도는 반딧불
+        for (int i = 0; i < 8 && activeCount < PoolSize; i++)
+        {
+            bool leftYard = i % 2 == 0;
+            float minX = leftYard ? -305f : 155f;
+            float maxX = leftYard ? -155f : 305f;
+            bool teal = i % 3 == 0;
+            Spawn(new Vector2(Random.Range(minX, maxX), Random.Range(-105f, 115f)),
+                new Vector2(Random.Range(-4f, 4f), Random.Range(3f, 8f)),
+                teal ? new Vector2(7, 7) : new Vector2(6, 6),
+                teal ? Teal : Gold,
+                0.52f, speed: Random.Range(1.6f, 2.8f), pulseOnly: false,
+                sprite: lanternGlowSprite, swayAmp: 7f,
+                minX: minX, maxX: maxX, minY: -115f, maxY: 130f);
         }
     }
 

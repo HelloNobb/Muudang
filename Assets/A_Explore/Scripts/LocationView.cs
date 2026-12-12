@@ -942,7 +942,7 @@ public class LocationView : MonoBehaviour
                 options += "   " + Option(i + 1, nearby.Clue.options[i]);
         }
         else options += "    " + Option(1, $"기억 보기 -{cost}");
-        actionText.text = $"A/D    {options}    E 결정";
+        actionText.text = options;
         UpdateChoiceBar(null);
     }
 

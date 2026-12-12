@@ -33,6 +33,7 @@ public class HubScreen : MonoBehaviour
     [SerializeField] RectTransform doorLeft;
     [SerializeField] RectTransform doorRight;
     [SerializeField] Image doorLight;
+    [SerializeField] Sprite lanternGlowSprite;
     [SerializeField] float doorOpenSeconds = 0.42f;
     [SerializeField] float doorSlidePixels = 30f;
     [SerializeField] float afterDoorOpenSeconds = 0.08f;
@@ -86,6 +87,11 @@ public class HubScreen : MonoBehaviour
         queueText.text = $"대기 손님 {count}명";
         requestButton.interactable = count > 0;
         requestButton.onClick.AddListener(() => StartCoroutine(TakeRequest()));
+        if (room != null)
+        {
+            var ambience = ExploreAmbience.Attach(room, 0, lanternGlowSprite);
+            ambience.SetMood(ExploreAmbience.Mood.Hub);
+        }
         requestView.SetActive(false);
         dialogue.gameObject.SetActive(false);
         note.gameObject.SetActive(false);

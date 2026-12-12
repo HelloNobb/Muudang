@@ -95,6 +95,7 @@ public static class HubSceneBuilder
             ("doorLeft", doorLeft),
             ("doorRight", doorRight),
             ("doorLight", doorLight),
+            ("lanternGlowSprite", AssetDatabase.LoadAssetAtPath<Sprite>("Assets/B_Result/Art/UI/fx_lantern_glow.png")),
             ("requestView", requestView.gameObject),
             ("dialogue", dialogue),
             ("note", note),
