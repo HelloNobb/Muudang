@@ -8,7 +8,7 @@ public class EndingScreen : MonoBehaviour
     public TMP_Text statsText;
     public TMP_Text closingText;
     public Button restartButton;
-    [TextArea] public string closingLine = "모든 이득에는 대가가 있다. 신령님의 하루는 내일도 계속된다."; // TODO(기획)
+    [TextArea] public string closingLine = "신령님의 하루는 내일도 계속된다."; // TODO(기획)
 
     void Start()
     {
