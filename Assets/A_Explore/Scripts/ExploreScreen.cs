@@ -14,7 +14,6 @@ public class ExploreScreen : MonoBehaviour
 
     [Header("장소 화면")]
     [SerializeField] LocationView locationView;
-    [SerializeField] Button backButton;
 
     [Header("타이머")]
     [SerializeField] TMP_Text timerText;
@@ -37,7 +36,6 @@ public class ExploreScreen : MonoBehaviour
         remainingSeconds = episode.timeLimitSeconds;
 
         mapView.Setup(episode.locations, OpenLocation);
-        backButton.onClick.AddListener(ShowMap);
         submitButton.onClick.AddListener(GoToSubmit);
         timeWarning.SetActive(false);
         ShowMap();
@@ -57,7 +55,7 @@ public class ExploreScreen : MonoBehaviour
     void OpenLocation(LocationData location)
     {
         mapPanel.SetActive(false);
-        locationView.Show(location);
+        locationView.Show(location, ShowMap);
     }
 
     // 장소 화면을 끄고 지도 화면으로 돌아온다.

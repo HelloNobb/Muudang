@@ -38,7 +38,7 @@ public class HubScreen : MonoBehaviour
     [SerializeField] float sceneFadeSeconds = 0.5f;   // 점집 → 무당 시점 전환
     [SerializeField] float beforeNoteSeconds = 1f;    // 생년월일을 들은 뒤 쪽지가 뜨기 전 뜸
     [SerializeField] float notePopSeconds = 0.4f;
-    [SerializeField] float noteOvershoot = 1.2f;      // 쪽지가 튀어나올 때 잠깐 커지는 배율
+    [SerializeField] float noteRise = 24f;
     [SerializeField] float afterNoteSeconds = 1.2f;
     [SerializeField] float ghostAppearSeconds = 0.8f;
     [SerializeField] int ghostScale = 2;              // 나타날 때 유령 크기(정수 배율)
@@ -62,7 +62,7 @@ public class HubScreen : MonoBehaviour
         for (int i = count - 1; i >= 0; i--) // 뒤 손님부터 만들어 앞 손님이 위에 그려지게 한다
         {
             var customer = Instantiate(customerPrefab, room);
-            if (customerSprites.Length > 0)
+            if (i > 0 && customerSprites.Length > 0)
             {
                 customer.sprite = customerSprites[Random.Range(0, customerSprites.Length)];
                 customer.SetNativeSize();
@@ -121,20 +121,18 @@ public class HubScreen : MonoBehaviour
         }
     }
 
-    // 쪽지가 0에서 잠깐 크게 튀어나왔다가 제 크기로 돌아온다.
+    // 원본 픽셀 크기를 유지한 채 쪽지가 아래에서 올라온다.
     IEnumerator PopNote()
     {
         note.gameObject.SetActive(true);
+        Vector2 end = note.anchoredPosition;
         for (float time = 0f; time < notePopSeconds; time += Time.deltaTime)
         {
-            float progress = time / notePopSeconds;
-            float scale = progress < 0.7f
-                ? Mathf.Lerp(0f, noteOvershoot, progress / 0.7f)
-                : Mathf.Lerp(noteOvershoot, 1f, (progress - 0.7f) / 0.3f);
-            note.localScale = Vector3.one * scale;
+            float t = 1f - time / notePopSeconds;
+            note.anchoredPosition = end + Vector2.down * Mathf.Round(noteRise * t * t);
             yield return null;
         }
-        note.localScale = Vector3.one;
+        note.anchoredPosition = end;
     }
 
     // 유령이 투명한 상태에서 서서히 나타난다.
@@ -161,9 +159,9 @@ public class HubScreen : MonoBehaviour
             float eased = progress * progress * progress * progress;
             Vector2 position = Vector2.Lerp(start, note.anchoredPosition, eased);
             rect.anchoredPosition = new Vector2(Mathf.Round(position.x), Mathf.Round(position.y));
-            rect.localScale = Vector3.one * (ghostScale * (1f - eased));
+            rect.localScale = Vector3.one * Mathf.Max(1, Mathf.Round(ghostScale * (1f - eased)));
             rect.localRotation = Quaternion.Euler(0f, 0f, suckSpinDegrees * eased);
-            SetGhostAlpha(1f - eased * 0.5f);
+            SetGhostAlpha(1f - eased);
             yield return null;
         }
         ghost.gameObject.SetActive(false);
