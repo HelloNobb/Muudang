@@ -20,6 +20,11 @@ public static class BMapBuilder
         if (!Application.isBatchMode && System.IO.File.Exists(MapPath) && !EditorUtility.DisplayDialog("B 지도 프리팹 생성",
                 "지도 프리팹을 새로 만들어 덮어쓴다. 프리팹에 직접 넣은 배경과 장소 그림은 사라진다.", "덮어쓰기", "취소")) return;
 
+        BuildNow();
+    }
+
+    internal static void BuildNow()
+    {
         Save(BuildBuilding());
         Save(BuildMap());
         AssetDatabase.SaveAssets();
@@ -56,14 +61,13 @@ public static class BMapBuilder
         stamp.anchoredPosition = Vector2.zero;
         building.stamp = stamp.gameObject;
 
-        RectTransform tag = NewBox("NameTag", root, Cream);
-        tag.GetComponent<Image>().sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/bubble.png");
-        tag.GetComponent<Image>().type = Image.Type.Sliced;
+        RectTransform tag = NewBox("NameTag", root, Color.white);
+        Skin(tag, "plate_tag");
         tag.anchorMin = tag.anchorMax = new Vector2(0.5f, 0);
         tag.pivot = new Vector2(0.5f, 1);
         tag.anchoredPosition = new Vector2(0, -2);
         var layout = tag.gameObject.AddComponent<HorizontalLayoutGroup>();
-        layout.padding = new RectOffset(8, 8, 3, 3);
+        layout.padding = new RectOffset(8, 8, 3, 4);
         layout.childControlWidth = layout.childControlHeight = true;
         var fitter = tag.gameObject.AddComponent<ContentSizeFitter>();
         fitter.horizontalFit = fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;

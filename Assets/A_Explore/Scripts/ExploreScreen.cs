@@ -22,13 +22,17 @@ public class ExploreScreen : MonoBehaviour
     [SerializeField] GameObject timeWarning;
     [SerializeField] float warningSeconds = 10f;
 
-    [SerializeField] float demoSeconds = 360f; // TODO(기획) 방이 늘어난 첫 의뢰의 시연 시간
+    [SerializeField] float demoSeconds = 180f;
 
     float remainingSeconds;
     bool finished;
     bool confirmEmpty;
+    bool spiritDepleted;
     TMP_Text submitLabel;
     string submitText;
+    GameObject spiritBanner;
+    TMP_Text spiritBannerText;
+    ExploreAmbience mapAmbience;
 
     // Boot를 거치지 않고 실행했으면 GameState를 만들고 첫 에피소드를 시작한다.
     void Awake()
@@ -47,7 +51,70 @@ public class ExploreScreen : MonoBehaviour
         submitText = submitLabel.text;
         submitButton.onClick.AddListener(RequestSubmit);
         timeWarning.SetActive(false);
+        BuildSpiritBanner();
+        if (mapPanel != null)
+        {
+            mapAmbience = ExploreAmbience.Attach(mapPanel.transform, 0);
+            mapAmbience.SetMood(ExploreAmbience.Mood.Town);
+        }
+        GameState.Instance.OnSpiritDepleted += OnSpiritDepleted;
+        if (GameState.Instance.SpiritCurrent <= 0) OnSpiritDepleted();
         ShowMap();
+    }
+
+    void OnDestroy()
+    {
+        if (GameState.Instance != null) GameState.Instance.OnSpiritDepleted -= OnSpiritDepleted;
+    }
+
+    void BuildSpiritBanner()
+    {
+        var go = new GameObject("SpiritDepletedBanner", typeof(RectTransform), typeof(Image));
+        var rect = (RectTransform)go.transform;
+        rect.SetParent(transform, false);
+        rect.sizeDelta = new Vector2(316f, 22f);
+        rect.anchoredPosition = new Vector2(0f, 118f);
+        var bg = go.GetComponent<Image>();
+        if (timerText != null && timerText.transform.parent != null && timerText.transform.parent.TryGetComponent(out Image plateImg))
+        {
+            bg.sprite = plateImg.sprite;
+            bg.type = plateImg.type;
+            bg.color = Color.white;
+        }
+        else bg.color = new Color(0.16f, 0.12f, 0.22f, 0.95f);
+        bg.raycastTarget = false;
+
+        var textGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+        var textRect = (RectTransform)textGo.transform;
+        textRect.SetParent(rect, false);
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = new Vector2(8f, 0f);
+        textRect.offsetMax = new Vector2(-8f, 0f);
+        spiritBannerText = textGo.GetComponent<TextMeshProUGUI>();
+        if (timerText != null && timerText.font != null) spiritBannerText.font = timerText.font;
+        spiritBannerText.fontSize = 12;
+        spiritBannerText.color = new Color32(255, 246, 230, 255);
+        spiritBannerText.alignment = TextAlignmentOptions.Center;
+        spiritBannerText.raycastTarget = false;
+        spiritBanner = go;
+        spiritBanner.SetActive(false);
+    }
+
+    void OnSpiritDepleted()
+    {
+        spiritDepleted = true;
+        RefreshSpiritBanner();
+    }
+
+    void RefreshSpiritBanner()
+    {
+        if (spiritBanner == null) return;
+        spiritBanner.SetActive(spiritDepleted);
+        if (!spiritDepleted) return;
+        spiritBannerText.text = mapPanel.activeSelf
+            ? "<color=#FFD37A>영적능력 소진!</color>  모은 장면으로 점괘를 내리러 가자"
+            : "<color=#FFD37A>영적능력 소진!</color>  ESC로 지도에 나가 점괘를 내리자";
     }
 
     // 남은 시간을 줄이고, 경고를 켜고, 0이 되면 Submit으로 보낸다.
@@ -90,6 +157,7 @@ public class ExploreScreen : MonoBehaviour
     {
         mapPanel.SetActive(false);
         locationView.Show(location, ShowMap);
+        RefreshSpiritBanner();
     }
 
     // 장소 화면을 끄고 지도 화면으로 돌아온다.
@@ -100,10 +168,13 @@ public class ExploreScreen : MonoBehaviour
         confirmEmpty = false;
         submitLabel.text = submitText;
         var state = GameState.Instance;
-        string lead = state.CurrentEpisode.id == "ep1" ? locationView.Lead() : "조사할 장소를 선택하세요.";
+        string lead = spiritDepleted
+            ? "<color=#FFD37A>영적능력이 모두 소진됐다.</color> 모은 장면으로 점괘를 내려 보자!"
+            : state.CurrentEpisode.id == "ep1" ? locationView.Lead() : "조사할 장소를 선택하세요.";
         int count = state.CollectedCards.Count;
         string tip = count == 0 ? "    A/D로 기억 보기 선택 후 E로 수집" : "";
         journal.text = $"<color=#FFE2A1>조사 수첩    장면 {count}장{tip}</color>\n{lead}";
+        RefreshSpiritBanner();
     }
 
     void RequestSubmit()

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Episode1
   m_EditorClassIdentifier: Assembly-CSharp::EpisodeData
   id: ep1
-  clientName: "\uC758\uB8B0\uC778"
+  clientName: "\uBC15\uC9C0\uD61C"
   birthDate: "1992\uB144 3\uC6D4 14\uC77C"
   question: "\uB0A8\uD3B8\uC774 2\uC8FC \uC804\uBD80\uD130 \uBC24\uB9C8\uB2E4 \uC57C\uADFC\uC774\uB77C\uBA70 \uB2A6\uAC8C \uB4E4\uC5B4\uC640\uC694. \uC5B4\uC81C\uB294 \uD1B5\uC7A5\uC5D0\uC11C '\uAE40\uC11C\uC5F0'\uC774\uB780 \uC5EC\uC790\uD55C\uD14C 80\uB9CC \uC6D0\uC744 \uBCF4\uB0C8\uB354\uB77C\uACE0\uC694. \uC2E0\uB839\uB2D8, \uC81C \uB0A8\uD3B8... \uBC14\uB78C\uD53C\uC6B0\uB294 \uAC78\uAE4C\uC694?"
   requestLines:
@@ -27,7 +27,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4856ca6fa8c1f4f4fa80888d567960af, type: 2}
   - {fileID: 11400000, guid: e57681cce84b54a70819ce8ed021f62b, type: 2}
   - {fileID: 11400000, guid: a21a19a3bfc7b47a4adab3eb834236c9, type: 2}
-  timeLimitSeconds: 90
+  timeLimitSeconds: 180
   requiredEvidence:
   - {fileID: 11400000, guid: 2a6bb2d116ac9491cbc2114a2fdc54e0, type: 2}
   - {fileID: 11400000, guid: 0a869d6176a914a7b9d34de25f2841b0, type: 2}
