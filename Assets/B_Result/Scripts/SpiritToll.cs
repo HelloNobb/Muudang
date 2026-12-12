@@ -39,12 +39,12 @@ public class SpiritToll : MonoBehaviour
         Apply();
     }
 
-    // 탐색 화면의 유령을 찾는다. 이름은 A의 탐색 점검(ExploreSmokeTest)이 쓰는 것과 같다.
+    // 탐색 화면의 유령을 찾는다.
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         hud = FindAnyObjectByType<Hud>();
         var view = FindAnyObjectByType<LocationView>(FindObjectsInactive.Include);
-        Transform body = view != null ? view.transform.Find("Ghost") : null;
+        Transform body = view != null ? view.GhostRect : null;
         ghost = body == null ? null : body.TryGetComponent(out CanvasGroup group) ? group : body.gameObject.AddComponent<CanvasGroup>();
     }
 
