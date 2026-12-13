@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// CanvasScaler가 계산한 배율을 상쇄해 640×360 무대 전체를 정수 배율로 맞춘다.
+// CanvasScaler의 배율을 상쇄하고 640×360 무대를 화면 중앙에 맞춘다.
 // ScreenSpaceCamera에서도 홀수 해상도 여백으로 인한 반픽셀 어긋남을 보정한다.
 public class PixelStage : MonoBehaviour
 {
@@ -17,7 +17,13 @@ public class PixelStage : MonoBehaviour
     {
         if (canvas == null || canvas.scaleFactor <= 0f) return;
         var size = canvas.pixelRect.size;
-        float scale = Mathf.Max(1, Mathf.Floor(Mathf.Min(size.x / 640f, size.y / 360f)));
+        if (size.x <= 0f || size.y <= 0f) return;
+        float fit = Mathf.Min(size.x / 640f, size.y / 360f);
+        // 전체화면에서는 배율을 내림하면 네 변에 여백이 생긴다.
+        // 창 모드와 에디터 미리보기에서는 기존 정수 배율을 유지한다.
+        float scale = !Application.isEditor && Screen.fullScreen
+            ? fit
+            : Mathf.Max(1f, Mathf.Floor(fit));
         transform.localScale = Vector3.one * (scale / canvas.scaleFactor);
 
         if (rect != null)
