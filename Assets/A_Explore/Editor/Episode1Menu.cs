@@ -20,15 +20,15 @@ public static class Episode1Menu
     // 장소 번호, 소품 id, 소품 이름, 장면 설명, 종류, 비용
     static readonly (int location, string id, string name, string scene, CardType type, int cost)[] Props =
     {
-        (0, "shirt", "셔츠", "립스틱 자국 같아 보이는 걸 빠는 남편", CardType.Fake, 10),
-        (0, "laundry_basket", "세탁바구니", "남편 셔츠 소매 커피 얼룩, 2주 전 날짜 영수증", CardType.Fact, 20),
-        (0, "husband_drawer", "남편 서랍", "포장된 여성용 향수 상자", CardType.Fake, 10),
-        (1, "shopping_bag", "명품 쇼핑백", "어두운 배경, 남편이 한 여성과 마주 앉아 심각하게 대화", CardType.Fake, 10),
-        (1, "navigation", "내비게이션", "화면에 '서연…'이 보이고 남편이 초조하게 운전", CardType.Fact, 20),
-        (1, "blackbox", "블랙박스 메모리칩", "조수석 흰 가방에 커피가 쏟아지고 깜짝 놀라는 남편", CardType.Fact, 30),
-        (2, "monitor", "남편 모니터", "포스트잇 '서연 - 8시 전화'", CardType.Neutral, 10),
-        (2, "desk_drawer", "책상 서랍", "명함 '명품 수선실, 대표 김서연'", CardType.Fact, 40),
-        (2, "coat_pocket", "겉옷 주머니", "견적서 '80만 원 - '", CardType.Fact, 30),
+        (0, "shirt", "셔츠", "남편이 립스틱 자국처럼 보이는 것을 급하게 빨고 있다.", CardType.Fake, 10),
+        (0, "laundry_basket", "세탁바구니", "남편의 셔츠 소매에 커피 얼룩이 보인다. 옆에는 2주 전 영수증이 있다.", CardType.Fact, 20),
+        (0, "husband_drawer", "남편 서랍", "넥타이 사이에 리본으로 포장한 여성용 향수 상자가 놓여 있다.", CardType.Fake, 10),
+        (1, "shopping_bag", "명품 쇼핑백", "어두운 카페에서 남편이 한 여성과 마주 앉아 심각한 표정으로 이야기하고 있다.", CardType.Fake, 10),
+        (1, "navigation", "내비게이션", "남편이 초조한 표정으로 운전하고 있다. 화면에 ‘서연…’이라는 글자가 보인다.", CardType.Fact, 20),
+        (1, "blackbox", "블랙박스 메모리칩", "조수석에 놓인 흰 가방에 커피가 쏟아지자 남편이 화들짝 놀란다.", CardType.Fact, 30),
+        (2, "monitor", "남편 모니터", "모니터 한쪽에 ‘서연 - 8시 전화’라고 쓴 포스트잇이 붙어 있다.", CardType.Neutral, 10),
+        (2, "desk_drawer", "책상 서랍", "서랍 속 명함에 ‘명품 수선실 대표 김서연’이라고 적혀 있다.", CardType.Fact, 40),
+        (2, "coat_pocket", "겉옷 주머니", "겉옷 주머니에서 나온 견적서에 ‘80만 원’이 찍혀 있다.", CardType.Fact, 30),
     };
 
     static readonly string[] RequiredEvidenceIds = { "blackbox", "desk_drawer", "coat_pocket" };
