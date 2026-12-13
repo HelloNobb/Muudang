@@ -19,13 +19,14 @@ internal static class BVerdictCardBuilder
         const float frontScale = 2f / 3f;
         view.front.transform.localScale = Vector3.one * frontScale;
 
-        // 홀로 그림만 기울이고, 글자는 축소를 상쇄한 별도 레이어에 12px 그대로 그린다.
+        // 홀로 그림만 기울이고, 글자는 축소를 상쇄한 별도 레이어에 그린다.
         var labels = NewRect("Labels", view.front.transform);
         labels.sizeDelta = root.sizeDelta;
         labels.localScale = Vector3.one / frontScale;
         var binding = new SerializedObject(view.front);
         ReplaceLabel("title", Line(labels, "Title", 4, 20, Yellow));
         var description = Line(labels, "Description", 105, 159, Cream);
+        description.fontSize = 10;
         description.lineSpacing = -3f * 100f / description.fontSize;
         ReplaceLabel("description", description);
         binding.ApplyModifiedPropertiesWithoutUndo();
