@@ -18,12 +18,11 @@ public class PixelStage : MonoBehaviour
         if (canvas == null || canvas.scaleFactor <= 0f) return;
         var size = canvas.pixelRect.size;
         if (size.x <= 0f || size.y <= 0f) return;
-        float fit = Mathf.Min(size.x / 640f, size.y / 360f);
-        // 전체화면에서는 배율을 내림하면 네 변에 여백이 생긴다.
-        // 창 모드와 에디터 미리보기에서는 기존 정수 배율을 유지한다.
-        float scale = !Application.isEditor && Screen.fullScreen
-            ? fit
-            : Mathf.Max(1f, Mathf.Floor(fit));
+        // 빌드에서는 창 크기가 바뀌어도 16:9 화면 전체가 들어가는 최대 배율을 쓴다.
+        float scale = Mathf.Min(size.x / 640f, size.y / 360f);
+#if UNITY_EDITOR
+        scale = Mathf.Max(1f, Mathf.Floor(scale));
+#endif
         transform.localScale = Vector3.one * (scale / canvas.scaleFactor);
 
         if (rect != null)
