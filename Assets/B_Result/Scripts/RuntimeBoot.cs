@@ -22,5 +22,8 @@ public static class RuntimeBoot
         instance = Object.Instantiate(prefab);
         instance.name = prefab.name;
         Object.DontDestroyOnLoad(instance);
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+        instance.AddComponent<MacGameWindow>();
+#endif
     }
 }
